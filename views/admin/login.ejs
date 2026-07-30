@@ -1,0 +1,21 @@
+<%- include('../partials/header', { pageTitle: "Admin login — World Vision Forum Inc." }) %>
+
+<div class="login-shell">
+  <h1>Admin login</h1>
+  <% if (error) { %>
+    <div class="alert alert-error">Incorrect username or password.</div>
+  <% } %>
+  <div class="form-card">
+    <form method="POST" action="/admin/login">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" required autofocus />
+
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required />
+
+      <button type="submit" class="btn btn-primary btn-block">Log in</button>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Applicant registrations — World Vision Forum Inc.</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="admin-topbar">
+    <div class="container">
+      <a href="/admin" style="font-family: var(--font-display); font-weight: 700;">← Back to dashboard</a>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top: 32px; padding-bottom: 80px;">
+    <div class="page-title-row">
+      <div>
+        <h1>Applicant registrations</h1>
+        <p style="margin: 8px 0 0; color: var(--slate);">View full registration details submitted by attendees.</p>
+      </div>
+    </div>
+
+    <% if (registrations.length === 0) { %>
+      <div class="empty-state">
+        No registrations have been recorded yet.
+      </div>
+    <% } else { %>
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Conference</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Ticket</th>
+            <th>Reg. no.</th>
+            <th>Country</th>
+            <th>Amount</th>
+            <th>Registered</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% registrations.forEach(function(reg) { %>
+            <tr>
+              <td><strong><%= reg.conferenceTitle %></strong></td>
+              <td><%= reg.attendeeName %></td>
+              <td><%= reg.attendeeEmail %></td>
+              <td><%= reg.ticketType.charAt(0).toUpperCase() + reg.ticketType.slice(1) %></td>
+              <td><%= reg.registrationNumber || '—' %></td>
+              <td><%= reg.attendeeCountry || reg.country || '—' %></td>
+              <td><%= reg.currency.toUpperCase() %> <%= reg.amountPaid.toFixed(2) %></td>
+              <td><%= new Date(reg.paidAt).toLocaleString() %></td>
+              <td>
+                <div style="display: grid; gap: 6px; min-width: 240px;">
+                  <div><strong>DOB:</strong> <%= reg.attendeeDob || '—' %></div>
+                  <div><strong>Phone:</strong> <%= reg.phoneNumber || '—' %></div>
+                  <div><strong>Passport:</strong> <%= reg.passportNumber || '—' %></div>
+                  <div><strong>Expiry:</strong> <%= reg.passportExpiry || '—' %></div>
+                  <div><strong>Address:</strong> <%= reg.attendeeAddress || '—' %></div>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    <% } %>
+  </div>
+
+  <%- include('../partials/footer') %>
+</body>
+</html>

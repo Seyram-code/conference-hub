@@ -1,0 +1,53 @@
+<%- include('partials/header', { pageTitle: 'Contact Us — World Vision Forum Inc.' }) %>
+
+<section class="detail-header">
+  <div class="container">
+    <div class="eyebrow">Contact us</div>
+    <h1>We’d love to hear from you.</h1>
+  </div>
+</section>
+
+<div class="container detail-grid">
+  <div class="info-card">
+    <h2>Get in touch</h2>
+    <p>For partnership inquiries, speaking opportunities, attendee questions, and general support, please reach out using the contact details below.</p>
+    <p><strong>Email:</strong> info@worldvisionforum.org</p>
+    <p><strong>Phone:</strong> +1 742 880 0300</p>
+    <p><strong>Location:</strong> 12-671 Fennell Ave East Hamilton, ON, L8V 1V3.</p>
+  </div>
+
+  <div class="info-card">
+    <h2>Email us</h2>
+    <p>We welcome inquiries from delegates, partners, media, institutions, and communities interested in collaborating with World Vision Forum Inc..</p>
+
+    <% if (typeof success !== 'undefined' && success) { %>
+      <div class="success-message">Your message has been sent successfully.</div>
+    <% } %>
+
+    <form class="contact-form" method="POST" action="/contact">
+      <div class="field-group">
+        <label for="name">Full name</label>
+        <input id="name" name="name" type="text" required />
+      </div>
+
+      <div class="field-group">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" required />
+      </div>
+
+      <div class="field-group">
+        <label for="subject">Subject</label>
+        <input id="subject" name="subject" type="text" required />
+      </div>
+
+      <div class="field-group">
+        <label for="message">Message</label>
+        <textarea id="message" name="message" rows="6" required></textarea>
+      </div>
+
+      <button class="btn btn-primary" type="submit">Send message</button>
+    </form>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

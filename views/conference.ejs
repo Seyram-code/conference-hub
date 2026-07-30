@@ -1,0 +1,98 @@
+<%- include('partials/header', { pageTitle: conference.title + " — World Vision Forum Inc." }) %>
+
+<% const start = new Date(conference.startDate + 'T00:00:00'); %>
+<% const end = new Date(conference.endDate + 'T00:00:00'); %>
+
+<div class="container">
+  <div class="detail-header">
+    <div class="eyebrow"><%= conference.topics.join(' · ') %></div>
+    <h1><%= conference.title %></h1>
+    <% if (conference.imageUrl) { %>
+      <img src="<%= conference.imageUrl %>" alt="<%= conference.title %>" class="conference-image" />
+    <% } %>
+  </div>
+
+  <div class="detail-grid">
+    <div>
+      <p><%= conference.description %></p>
+
+      <div class="info-card" style="margin-top: 28px;">
+        <div class="info-row"><span class="label">Dates</span><span><%= start.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %> – <%= end.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></span></div>
+        <div class="info-row"><span class="label">Venue</span><span><%= conference.venue %></span></div>
+        <div class="info-row"><span class="label">Location</span><span><%= conference.city %>, <%= conference.country %></span></div>
+        <% if (conference.capacity) { %>
+        <div class="info-row"><span class="label">Capacity</span><span><%= conference.capacity %> attendees</span></div>
+        <% } %>
+      </div>
+
+      <div class="info-card" style="margin-top: 18px; background: rgba(31, 111, 99, 0.05); border-color: rgba(31, 111, 99, 0.2);">
+        <h3 style="margin-bottom: 8px;">Invitation letter notice</h3>
+        <p style="margin: 0; color: var(--slate);">Your invitation letter will be sent to your email within 48 hours after a successful registration.</p>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <div class="price-line"><%= conference.currency.toUpperCase() %> <%= conference.fee.toFixed(2) %></div>
+      <div style="color: var(--slate); font-size: 0.88rem; margin-bottom: 20px;">per attendee</div>
+
+      <% if (error === 'closed') { %>
+        <div class="alert alert-error">Registration for this conference is currently closed.</div>
+      <% } else if (error === 'missing_details') { %>
+        <div class="alert alert-error">Please enter your name and email to register.</div>
+      <% } else if (error === 'payment_failed') { %>
+        <div class="alert alert-error">We couldn't start checkout. Please try again.</div>
+      <% } else if (error === 'cancelled') { %>
+        <div class="alert alert-error">Checkout was cancelled. No charge was made.</div>
+      <% } else if (error === 'stripe_not_configured') { %>
+        <div class="alert alert-error">Online payment isn't configured yet. The organiser needs to add Stripe API keys.</div>
+      <% } %>
+
+      <% if (conference.registrationOpen) { %>
+        <form method="POST" action="/conferences/<%= conference.id %>/register">
+          <label for="ticketType">Ticket type</label>
+          <select id="ticketType" name="ticketType" required>
+            <option value="listener">Listener — <%= conference.currency.toUpperCase() %> <%= (conference.listenerFee || conference.fee).toFixed(2) %></option>
+            <option value="speaker">Speaker — <%= conference.currency.toUpperCase() %> <%= (conference.speakerFee || conference.fee).toFixed(2) %></option>
+          </select>
+
+          <label for="name">Full name</label>
+          <input type="text" id="name" name="name" required />
+
+          <label for="dob">Date of birth</label>
+          <input type="date" id="dob" name="dob" required />
+
+          <label for="passportNumber">Passport number</label>
+          <input type="text" id="passportNumber" name="passportNumber" required />
+
+          <label for="passportExpiry">Passport expiry date</label>
+          <input type="date" id="passportExpiry" name="passportExpiry" required />
+
+          <label for="phoneNumber">Phone number</label>
+          <input type="tel" id="phoneNumber" name="phoneNumber" required />
+
+          <label for="country">Country</label>
+          <input type="text" id="country" name="country" required />
+
+          <label for="address">Address</label>
+          <textarea id="address" name="address" required></textarea>
+
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required />
+
+          <button type="submit" class="btn btn-primary btn-block">Register &amp; pay with Stripe</button>
+          <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px; color:var(--slate); font-size:0.9rem; flex-wrap:wrap;">
+            <span style="font-weight:600;">Accepted cards</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <img src="/images/visa.svg" alt="Visa" style="height:28px; width:auto;" />
+              <img src="/images/mastercard.svg" alt="Mastercard" style="height:28px; width:auto;" />
+            </div>
+          </div>
+        </form>
+      <% } else { %>
+        <button class="btn btn-secondary btn-block" disabled>Registration closed</button>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

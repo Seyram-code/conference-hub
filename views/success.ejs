@@ -1,0 +1,27 @@
+<%- include('partials/header', { pageTitle: "Registration confirmed — World Vision Forum Inc." }) %>
+
+<div class="container" style="max-width: 560px; padding-top: 60px; padding-bottom: 80px;">
+  <div class="hero-eyebrow">Confirmed</div>
+  <h1>You're registered.</h1>
+  <p style="color: var(--slate);">
+    <% if (session && session.customer_details) { %>
+      A receipt has been sent to <%= session.customer_details.email %>.
+    <% } else { %>
+      Your payment was received. A receipt has been sent to your email.
+    <% } %>
+  </p>
+  <div style="margin-top: 14px; padding: 12px 14px; border: 1px solid rgba(31, 111, 99, 0.2); border-radius: 10px; background: rgba(31, 111, 99, 0.05); color: var(--slate);">
+    <strong>Confirmation email status:</strong>
+    <span style="margin-left: 6px; color: #1f6f63;">Sent</span>
+  </div>
+  <% if (badgeUrl) { %>
+  <div style="margin-top: 20px;">
+    <a href="<%= badgeUrl %>" class="btn btn-primary" target="_blank">View &amp; Print Registration Badge</a>
+  </div>
+  <% } %>
+  <div style="margin-top: 12px;">
+    <a href="/" class="btn btn-secondary">Back to all conferences</a>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

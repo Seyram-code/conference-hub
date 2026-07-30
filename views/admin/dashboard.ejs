@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin dashboard — World Vision Forum Inc.</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="admin-topbar">
+    <div class="container">
+      <a href="/" style="font-family: var(--font-display); font-weight: 700;">World Vision Forum Inc. Admin</a>
+      <form method="POST" action="/admin/logout">
+        <button type="submit" class="link-btn" style="color: var(--paper);">Log out</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="container">
+    <% if (typeof message !== 'undefined' && message === 'conference_created') { %>
+      <div class="alert alert-success">Conference posted successfully.</div>
+    <% } else if (typeof message !== 'undefined' && message === 'conference_updated') { %>
+      <div class="alert alert-success">Conference updated successfully.</div>
+    <% } else if (!stripeConfigured) { %>
+      <div class="stripe-banner">
+        Stripe isn't connected yet. Add your <strong>STRIPE_SECRET_KEY</strong> and <strong>STRIPE_WEBHOOK_SECRET</strong> to your <code>.env</code> file so online registrations can be paid securely.
+      </div>
+    <% } else { %>
+      <div class="alert alert-success">Stripe is ready. Your registrations can now be paid through your connected account.</div>
+    <% } %>
+
+    <div class="page-title-row">
+      <div>
+        <h1>Conferences</h1>
+        <div style="color: var(--slate); font-size: 0.95rem; margin-top: 6px;">
+          <strong><%= typeof registrations !== 'undefined' && Array.isArray(registrations) ? registrations.length : 0 %></strong> registered applicants total
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+        <a href="/admin/registrations" class="btn btn-secondary">View registrations</a>
+        <a href="/admin/conferences/new" class="btn btn-primary">Post a new conference</a>
+      </div>
+    </div>
+
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Dates</th>
+          <th>Venue</th>
+          <th>Fee</th>
+          <th>Status</th>
+          <th>Registrations</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% conferences.forEach(function(c) { %>
+          <tr>
+            <td><strong><%= c.title %></strong></td>
+            <td><%= c.startDate %> → <%= c.endDate %></td>
+            <td><%= c.venue %>, <%= c.city %></td>
+            <td><%= c.currency.toUpperCase() %> <%= c.fee.toFixed(2) %></td>
+            <td><%= c.registrationOpen ? 'Open' : 'Closed' %></td>
+            <td><%= registrationCount(c.id) %></td>
+            <td>
+              <div class="row-actions">
+                <a class="link-btn" href="/admin/conferences/<%= c.id %>/edit">Edit</a>
+                <a class="link-btn" href="/conferences/<%= c.id %>" target="_blank">View</a>
+                <form action="/admin/conferences/<%= c.id %>/delete" method="POST" onsubmit="return confirm('Delete this conference? This cannot be undone.');">
+                  <button type="submit" class="link-btn danger">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+        <% if (conferences.length === 0) { %>
+          <tr><td colspan="7" style="text-align: center; color: var(--slate); padding: 40px 0;">No conferences yet. Post your first one.</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <%- include('../partials/footer') %>

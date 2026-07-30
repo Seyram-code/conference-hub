@@ -1,0 +1,164 @@
+<%- include('partials/header', { pageTitle: "World Vision Forum Inc. — Upcoming conferences & events" }) %>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <div class="hero-eyebrow">Independent conference organiser</div>
+      <h1>Creating meaningful global gatherings for vision, leadership, and impact.</h1>
+      <p>World Vision Forum Inc. is a dedicated conference platform bringing together policymakers, innovators, humanitarian leaders, changemakers, and partners for well-curated events across the world.</p>
+      <ul class="hero-points">
+        <li>Global conferences designed for informed conversations and real action.</li>
+        <li>Thoughtful programming that connects mission-driven people and institutions.</li>
+        <li>Professional experiences with clear information, secure registration, and real impact.</li>
+      </ul>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#upcoming">Explore upcoming events</a>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-label="Conference photography collage">
+      <div class="image-stack image-stack-main">
+        <img src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80" alt="Conference audience viewing a presentation" />
+      </div>
+      <div class="image-stack image-stack-small top">
+        <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=80" alt="Panel discussion at a conference" />
+      </div>
+      <div class="image-stack image-stack-small bottom">
+        <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80" alt="Networking between delegates" />
+      </div>
+      <div class="hero-badge">
+        <strong><%= conferences.length %></strong>
+        <span>Upcoming events</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <section class="banner-panel">
+    <div class="banner-copy">
+      <div class="hero-eyebrow">Who we are</div>
+      <h3>World Vision Forum Inc. brings together leaders, communities, and institutions to shape better futures.</h3>
+      <p>Our events are designed to inform, inspire, and connect people working across development, innovation, advocacy, and social impact.</p>
+    </div>
+    <div class="banner-badge">Global conversations • Thoughtful programming • Impact-oriented networking</div>
+  </section>
+
+  <div class="feature-strip">
+    <div class="feature-card feature-card-image">
+      <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80" alt="Leadership conference hall" />
+      <h3>Leadership & advocacy</h3>
+      <p>We convene meaningful conversations around policy, governance, and sustainable social progress.</p>
+    </div>
+    <div class="feature-card feature-card-image">
+      <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80" alt="Business leaders at a summit" />
+      <h3>Partnerships & innovation</h3>
+      <p>Our programs connect strategic decision-makers with innovators, institutions, and communities.</p>
+    </div>
+    <div class="feature-card feature-card-image">
+      <img src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=900&q=80" alt="Global delegates collaborating" />
+      <h3>Community & impact</h3>
+      <p>We create focused, welcoming environments for knowledge-sharing, collaboration, and visible action.</p>
+    </div>
+  </div>
+
+  <section class="about-section" id="about">
+    <div class="section-kicker">About us</div>
+    <div class="about-layout">
+      <div class="about-copy">
+        <h2>We convene people shaping a better future.</h2>
+        <p>World Vision Forum Inc. is an independent conference organisation creating curated spaces where leaders, innovators, advocates, and communities can learn from one another and move from discussion to action.</p>
+        <p>From city-based summits to international gatherings, every event is designed around relevance, substance, and connection—bringing the right people together in carefully considered environments.</p>
+      </div>
+      <div class="about-points">
+        <div class="about-point">
+          <strong>Global reach</strong>
+          <span>Events across regions, sectors, and communities.</span>
+        </div>
+        <div class="about-point">
+          <strong>Curated experiences</strong>
+          <span>Thoughtful programming and meaningful networking.</span>
+        </div>
+        <div class="about-point">
+          <strong>Purpose-driven</strong>
+          <span>Focused on insight, collaboration, and long-term impact.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="why-section" id="why-attend">
+    <div class="section-kicker">Why attend</div>
+    <h2>Designed for learning, connection, and real momentum.</h2>
+    <div class="why-grid">
+      <article class="why-card">
+        <span class="why-icon">01</span>
+        <h3>Insightful conversations</h3>
+        <p>Hear from experts, stakeholders, and practitioners working on the issues that matter most.</p>
+      </article>
+      <article class="why-card">
+        <span class="why-icon">02</span>
+        <h3>Purposeful networking</h3>
+        <p>Meet peers, partners, and decision-makers in a focused and welcoming environment.</p>
+      </article>
+      <article class="why-card">
+        <span class="why-icon">03</span>
+        <h3>Actionable learning</h3>
+        <p>Leave with new ideas, practical takeaways, and stronger pathways for collaboration.</p>
+      </article>
+      <article class="why-card">
+        <span class="why-icon">04</span>
+        <h3>Global perspective</h3>
+        <p>Engage with diverse voices and regional expertise from around the world.</p>
+      </article>
+    </div>
+  </section>
+
+  <div class="board" id="upcoming">
+    <div class="board-heading">
+      <h2>Upcoming conferences</h2>
+      <span class="board-count"><%= conferences.length %> featured events</span>
+    </div>
+
+    <% if (conferences.length === 0) { %>
+      <div class="empty-state">
+        No conferences are scheduled right now. Check back soon.
+      </div>
+    <% } else { %>
+      <% conferences.forEach(function(c) { %>
+        <% const start = new Date(c.startDate + 'T00:00:00'); %>
+        <a class="agenda-row editorial-card" href="/conferences/<%= c.id %>">
+          <div class="date-stamp">
+            <span class="day"><%= String(start.getDate()).padStart(2, '0') %></span>
+            <span class="month"><%= start.toLocaleString('en-US', { month: 'short' }) %></span>
+            <span class="year"><%= start.getFullYear() %></span>
+          </div>
+          <div class="rule"></div>
+          <div class="agenda-card">
+            <% if (c.imageUrl) { %>
+              <img class="agenda-thumbnail" src="<%= c.imageUrl %>" alt="<%= c.title %> preview" />
+            <% } %>
+            <div class="agenda-text-wrap">
+              <span class="event-badge">Featured</span>
+              <h3 class="agenda-title"><%= c.title %></h3>
+              <div class="agenda-meta"><%= c.venue %>, <%= c.city %>, <%= c.country %></div>
+              <div class="topic-tags">
+                <% c.topics.forEach(function(t) { %>
+                  <span class="tag"><%= t %></span>
+                <% }) %>
+              </div>
+              <div class="agenda-footer-row">
+                <span class="fee"><%= c.currency.toUpperCase() %> <%= c.fee.toFixed(2) %></span>
+                <span class="<%= c.registrationOpen ? 'status-open' : 'status-closed' %>">
+                  <%= c.registrationOpen ? 'Registration open' : 'Registration closed' %>
+                </span>
+              </div>
+            </div>
+          </div>
+        </a>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>
