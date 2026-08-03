@@ -48,8 +48,16 @@ function saveConference(conference) {
 }
 
 function deleteConference(id) {
-  const all = readJson(CONFERENCES_FILE).filter((c) => c.id !== id);
-  writeJson(CONFERENCES_FILE, all);
+  const all = readJson(CONFERENCES_FILE);
+  const next = all.filter((c) => c.id !== id);
+  if (next.length === all.length) return false;
+  writeJson(CONFERENCES_FILE, next);
+  return true;
+}
+
+function clearAllConferences() {
+  writeJson(CONFERENCES_FILE, []);
+  return true;
 }
 
 // --- Registrations (a simple append-only log, not a full database) ---
@@ -117,6 +125,21 @@ function getAllRegistrations() {
   return readJson(REGISTRATIONS_FILE);
 }
 
+function deleteRegistrationBySessionOrNumber(identifier) {
+  const all = readJson(REGISTRATIONS_FILE);
+  const next = all.filter(
+    (r) => r.stripeSessionId !== identifier && r.registrationNumber !== identifier
+  );
+  if (next.length === all.length) return false;
+  writeJson(REGISTRATIONS_FILE, next);
+  return true;
+}
+
+function clearAllRegistrations() {
+  writeJson(REGISTRATIONS_FILE, []);
+  return true;
+}
+
 module.exports = {
   getAllConferences,
   getUpcomingConferences,
@@ -127,4 +150,7 @@ module.exports = {
   saveRegistration,
   getRegistrationsForConference,
   getAllRegistrations,
+  deleteRegistrationBySessionOrNumber,
+  clearAllConferences,
+  clearAllRegistrations,
 };

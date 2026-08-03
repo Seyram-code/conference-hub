@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Applicant registrations — World Vision Forum Inc.</title>
+  <meta name="robots" content="noindex,nofollow" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -20,6 +21,10 @@
         <p style="margin: 8px 0 0; color: var(--slate);">View full registration details submitted by attendees.</p>
       </div>
     </div>
+
+    <% if (message === 'registration_deleted') { %>
+      <div class="alert alert-success" style="margin-top: 12px;">Registration deleted successfully.</div>
+    <% } %>
 
     <% if (registrations.length === 0) { %>
       <div class="empty-state">
@@ -58,6 +63,9 @@
                   <div><strong>Passport:</strong> <%= reg.passportNumber || '—' %></div>
                   <div><strong>Expiry:</strong> <%= reg.passportExpiry || '—' %></div>
                   <div><strong>Address:</strong> <%= reg.attendeeAddress || '—' %></div>
+                  <form method="POST" action="/admin/registrations/<%= reg.stripeSessionId || reg.registrationNumber %>/delete" onsubmit="return confirm('Delete this applicant record?');">
+                    <button type="submit" class="link-btn danger">Delete applicant</button>
+                  </form>
                 </div>
               </td>
             </tr>

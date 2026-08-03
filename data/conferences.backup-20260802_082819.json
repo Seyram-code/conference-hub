@@ -1,0 +1,24 @@
+[
+  {
+    "title": "Incoming conferene",
+    "description": "No date yet",
+    "topics": [
+      "No Date yet"
+    ],
+    "startDate": "2026-09-03",
+    "endDate": "2026-09-04",
+    "venue": "Hotel de Gamma",
+    "city": "Accra",
+    "country": "Ghana",
+    "fee": 1,
+    "listenerFee": 1,
+    "speakerFee": 2,
+    "currency": "usd",
+    "capacity": 30,
+    "registrationDeadline": "2026-08-26",
+    "registrationOpen": true,
+    "imageUrl": "/uploads/1785676055526-gp3gqs.webp",
+    "imageThumbUrl": "/uploads/1785676055526-1l9oku-thumb.webp",
+    "id": "incoming-conferene-gx92"
+  }
+]

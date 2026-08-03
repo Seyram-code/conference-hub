@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 800" role="img" aria-label="World Vision Forum Inc. logo">
+  <rect width="820" height="800" fill="#ffffff" />
+
+  <!-- Symbol -->
+  <polygon points="142,138 235,138 415,520 354,606" fill="#2505ad" />
+  <polygon points="241,138 336,138 487,468 416,520" fill="#1a99b3" />
+  <polygon points="526,138 605,138 507,336 439,336" fill="#2505ad" />
+  <polygon points="541,296 618,296 492,564 431,454" fill="#1a99b3" />
+
+  <!-- Wordmark -->
+  <g fill="#2f3238" font-family="Poppins, Montserrat, Arial, sans-serif" font-weight="800" text-anchor="middle">
+    <text x="410" y="678" font-size="108">World Vision</text>
+    <text x="410" y="794" font-size="108">Forum Inc.</text>
+  </g>
+</svg>

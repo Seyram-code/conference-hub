@@ -1,4 +1,4 @@
-<%- include('../partials/header', { pageTitle: "Admin login — World Vision Forum Inc." }) %>
+<%- include('../partials/header', { pageTitle: "Admin login — World Vision Forum Inc.", pageRobots: "noindex,nofollow" }) %>
 
 <div class="login-shell">
   <h1>Admin login</h1>
@@ -12,10 +12,24 @@
 
       <label for="password">Password</label>
       <input type="password" id="password" name="password" required />
+      <div style="display:flex; align-items:center; gap:8px; margin-top:-8px; margin-bottom:14px;">
+        <input type="checkbox" id="showPassword" style="width:auto; margin:0;" />
+        <label for="showPassword" style="margin:0; text-transform:none; font-family:var(--font-body); font-size:0.9rem;">Show password</label>
+      </div>
 
       <button type="submit" class="btn btn-primary btn-block">Log in</button>
     </form>
   </div>
 </div>
+
+<script>
+  const toggle = document.getElementById('showPassword');
+  const passwordInput = document.getElementById('password');
+  if (toggle && passwordInput) {
+    toggle.addEventListener('change', function () {
+      passwordInput.type = this.checked ? 'text' : 'password';
+    });
+  }
+</script>
 
 <%- include('../partials/footer') %>

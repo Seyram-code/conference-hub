@@ -1,0 +1,109 @@
+<%- include('partials/header', { pageTitle: 'FAQ — World Vision Forum Inc.' }) %>
+
+<section class="detail-header faq-header">
+  <div class="container">
+    <div class="eyebrow">Frequently asked questions</div>
+    <h1>Answers to common attendee questions</h1>
+    <p class="faq-intro">Find quick guidance on registration, payments, badges, confirmations, travel details, and conference participation.</p>
+  </div>
+</section>
+
+<div class="container faq-layout">
+  <section class="faq-section">
+    <h2>Conference information</h2>
+
+    <details class="faq-item" open>
+      <summary>How do I see all available conferences?</summary>
+      <p>Visit the Conferences page from the top menu. You will see all currently listed upcoming events with dates, locations, and key details.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>What details are shown for each conference?</summary>
+      <p>Each conference page includes description, dates, venue, city/country, ticket options, and whether registration is currently open.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Can conference dates or venues change?</summary>
+      <p>Yes. Organizers may update logistics when necessary. Always check the conference page for the latest published information.</p>
+    </details>
+  </section>
+
+  <section class="faq-section">
+    <h2>Registration and payment</h2>
+
+    <details class="faq-item">
+      <summary>How do I register for a conference?</summary>
+      <p>Open your selected conference and complete the registration form, then click Register and pay. You will be redirected to secure Stripe checkout.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>What ticket types are available?</summary>
+      <p>Most conferences include Listener and Speaker ticket options. Fees for each option are shown on the conference page before payment.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Which payment methods are accepted?</summary>
+      <p>Card payments are processed securely through Stripe. Supported card networks are displayed on the registration form.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>When is my registration confirmed?</summary>
+      <p>Your registration is confirmed immediately after successful payment. A unique registration reference is generated for your record.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>What if my payment is cancelled or fails?</summary>
+      <p>If payment is cancelled or fails, your registration is not completed. You can return to the conference page and try checkout again.</p>
+    </details>
+  </section>
+
+  <section class="faq-section">
+    <h2>Email confirmations and badge</h2>
+
+    <details class="faq-item">
+      <summary>Will I receive a confirmation email?</summary>
+      <p>Yes. After successful payment, a confirmation email is sent to the email address you provided during registration.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>What if I do not receive the confirmation email?</summary>
+      <p>Check spam or promotions folders first. If you still cannot find it, contact support with your full name and payment details for assistance.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>How do I access my badge?</summary>
+      <p>After registration, a badge link is provided on the success page and in your confirmation email. You can print or save it as PDF.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Does the badge include a QR code?</summary>
+      <p>Yes. The generated badge includes a QR code tied to your registration reference for fast verification at the event.</p>
+    </details>
+  </section>
+
+  <section class="faq-section">
+    <h2>Travel and attendance</h2>
+
+    <details class="faq-item">
+      <summary>How soon will I receive my invitation letter?</summary>
+      <p>Your invitation letter will be sent to your email within 48 hours after successful registration and confirmed payment. Conference registration also includes accomodation (Hotel), breakfast, and a one day tour.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Can I transfer my registration to another person?</summary>
+      <p>Transfer policies may vary by conference. Please contact the organizing team through the Contact page before the event date.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Can I update my registration details?</summary>
+      <p>If you need to correct important details, contact support promptly with your registration reference and requested changes.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Who can I contact for support?</summary>
+      <p>Use the Contact Us page for attendee support, partnerships, or media inquiries. Include your registration reference for faster help.</p>
+    </details>
+  </section>
+</div>
+
+<%- include('partials/footer') %>

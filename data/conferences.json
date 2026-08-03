@@ -1,168 +1,24 @@
 [
   {
-    "id": "humanitarian-partnership-forum-2027",
-    "title": "Humanitarian Partnership Forum",
-    "description": "A two-day event for NGOs, donors, and social enterprise leaders to strengthen partnerships and mobilise support for critical initiatives.",
+    "title": "World Vision Forum International Conference",
+    "description": "In today's interconnected world, social media has become one of the most influential forces shaping communication, business, education, governance, and everyday life. The Social Media and Society Conference, organized by World Vision Forum Inc., brings together researchers, industry leaders, policymakers, entrepreneurs,",
     "topics": [
-      "Partnerships",
-      "Humanitarian Work",
-      "Resource Mobilisation"
+      "social media"
     ],
-    "startDate": "2027-02-18",
-    "endDate": "2027-02-19",
-    "venue": "Movenpick Ambassador Hotel",
-    "city": "Accra",
-    "country": "Ghana",
-    "fee": 1,
-    "listenerFee": 1,
-    "speakerFee": 1,
-    "currency": "usd",
-    "capacity": 250,
-    "registrationOpen": true,
-    "imageUrl": ""
-  },
-  {
-    "id": "test-conference-m6fg",
-    "title": "Updated Test Conference",
-    "description": "Updated description",
-    "topics": [
-      "Tech",
-      "Growth",
-      "Update"
-    ],
-    "startDate": "2028-01-15",
-    "endDate": "2028-01-18",
-    "venue": "Test Venue 2",
-    "city": "Accra",
-    "country": "Ghana",
-    "fee": 15,
-    "listenerFee": 15,
-    "speakerFee": 8,
-    "currency": "usd",
-    "capacity": 120,
-    "registrationOpen": true,
-    "imageUrl": ""
-  },
-  {
-    "id": "zero-fee-conference-tyjt",
-    "title": "Zero Fee Conference",
-    "description": "Test zero fee",
-    "topics": [
-      "Free",
-      "Open"
-    ],
-    "startDate": "2028-03-01",
-    "endDate": "2028-03-02",
-    "venue": "Free Hall",
-    "city": "Accra",
-    "country": "Ghana",
-    "fee": 10,
-    "listenerFee": 10,
-    "speakerFee": 5,
-    "currency": "usd",
-    "capacity": 50,
-    "registrationOpen": true,
-    "imageUrl": ""
-  },
-  {
-    "id": "admin-portal-test-conference-bxgd",
-    "title": "Admin Portal Test Conference",
-    "description": "Created via curl",
-    "topics": [
-      "Test",
-      "Admin"
-    ],
-    "startDate": "2028-05-01",
-    "endDate": "2028-05-02",
-    "venue": "Curl Hall",
-    "city": "Accra",
-    "country": "Ghana",
-    "fee": 0,
-    "listenerFee": 20,
-    "speakerFee": 15,
-    "currency": "usd",
-    "capacity": 100,
-    "registrationOpen": true,
-    "imageUrl": ""
-  },
-  {
-    "id": "new-testing-cubm",
-    "title": "New Testing",
-    "description": "No description",
-    "topics": [
-      "Social Media Exposure"
-    ],
-    "startDate": "2026-09-23",
-    "endDate": "2026-09-27",
-    "venue": "Sheraton Hotel",
+    "startDate": "2026-09-17",
+    "endDate": "2026-09-23",
+    "venue": "Sheraton Hotel, Terminal 3, Toronto Int. Airport, Mississauga, ON L5P 1C4",
     "city": "Toronto",
     "country": "Canada",
     "fee": 1,
     "listenerFee": 1,
-    "speakerFee": 2,
+    "speakerFee": 1.96,
     "currency": "usd",
     "capacity": null,
+    "registrationDeadline": "2026-08-28",
     "registrationOpen": true,
-    "imageUrl": "/uploads/41cc871301f578ebaec5bbc6f2a0846b"
-  },
-  {
-    "id": "kumasi-conference-3l7u",
-    "title": "Kumasi Conference",
-    "description": "A single, custom-crafted English sentence containing precisely five hundred words is an ambitious grammatical exercise, requiring an unbroken cascade of dependent clauses, participial phrases, and coordinating conjunctions that stretch the limits of structural endurance without ever letting a single misplaced period or premature semicolon shatter the continuous flow of deliberate thought.The 500-Word SentenceThe requested 500-word sentence, available in full at, tells the story of a weary traveler navigating a dangerous, stormy landscape while grappling with memories, physical exhaustion, and a deep, irrational determination to reach a distant goal. The narrative uses complex sentence structure to mirror the protagonist's long, difficult journey, his internal struggle against doubt, and his stubborn perseverance against both natural elements and personal history.If you'd like me to break this down into shorter paragraphs, analyze its grammar, or write a custom text on a different topic, just let me know!",
-    "topics": [
-      "Social Media Exposure Part 2"
-    ],
-    "startDate": "2026-09-02",
-    "endDate": "2026-09-03",
-    "venue": "Sheraton Hotel, 801 Dixon Road, Toronto, ON M9W 1J5",
-    "city": "Toronto",
-    "country": "Canada",
-    "fee": 1,
-    "listenerFee": 1,
-    "speakerFee": 2,
-    "currency": "usd",
-    "capacity": null,
-    "registrationOpen": true,
-    "imageUrl": "/uploads/4128c605cc2539b3e39f4be02b642ba2"
-  },
-  {
-    "id": "final-testing-of-event-bz4f",
-    "title": "Final Testing of Event",
-    "description": "To run a program in the Visual Studio Code terminal, press Ctrl + \\`` (Windows/Linux) or Cmd + `` (macOS) to open the integrated terminal, type the execution command for your specific programming language followed by the filename, and press Enter.Detailed instructions for different execution methods follow below.Method 1: Manual Terminal CommandsOpen your terminal via Terminal > New Terminal from the top menu. Ensure you have the proper runtime environment (like Python, Node.js, or GCC) installed on your operating system. Type the exact command for your file type:Python: python filename.py (or python3 filename.py)JavaScript (Node.js): node filename.jsJava: java filename.javaC++ (Compiled): g++ filename.cpp -o program followed by ./programMethod 2: The Built-in Play ButtonMany languages support direct execution if you have the official language extension installed from the VS Code Marketplace.Open your code file in the editor.Click the Play icon (Run File) located in the top-right corner of the window.Alternatively, right-click inside the file window and select Run Python File in Terminal (or equivalent for your language).Method 3: Automation via Code Runner ExtensionIf you work across multiple languages, you can automate this using a popular extension.Navigate to the Extensions tab (Ctrl+Shift+X or Cmd+Shift+X).Search for and click Install on the Code Runner extension.Open your settings menu (Ctrl+, or Cmd+,) and search for Run In Terminal.Check the box for Code Runner: Run In Terminal to ensure interactive programs accept your typed input.Press Ctrl+Alt+N (Windows/Linux) or Cmd+Option+N (macOS) to instantly run any open program file.What programming language are you currently writing? If you run into an execution error, let me know the exact error message so I can help you troubleshoot your compiler or path setup.14 sitesGetting started with the terminal - Visual Studio CodeWhile you're writing code, you might have to run shell commands to build, test, or deploy your application. The terminal in VS Cod...Visual Studio Code",
-    "topics": [
-      "AI conference"
-    ],
-    "startDate": "2026-10-01",
-    "endDate": "2026-10-02",
-    "venue": "Sherato Hotel, Toronto, A34 9K8",
-    "city": "Toronto",
-    "country": "Canada",
-    "fee": 1,
-    "listenerFee": 1,
-    "speakerFee": 2,
-    "currency": "usd",
-    "capacity": null,
-    "registrationOpen": true,
-    "imageUrl": "/uploads/0c0f69ab630d5cd25335ba76c9b92f90"
-  },
-  {
-    "id": "internation-conference-on-heath-c7fj",
-    "title": "Internation Conference on Heath",
-    "description": "To run a program in the Visual Studio Code terminal, press Ctrl + \\`` (Windows/Linux) or Cmd + `` (macOS) to open the integrated terminal, type the execution command for your specific programming language followed by the filename, and press Enter.Detailed instructions for different execution methods follow below.Method 1: Manual Terminal CommandsOpen your terminal via Terminal > New Terminal from the top menu. Ensure you have the proper runtime environment (like Python, Node.js, or GCC) installed on your operating system. Type the exact command for your file type:Python: python filename.py (or python3 filename.py)JavaScript (Node.js): node filename.jsJava: java filename.javaC++ (Compiled): g++ filename.cpp -o program followed by ./programMethod 2: The Built-in Play ButtonMany languages support direct execution if you have the official language extension installed from the VS Code Marketplace.Open your code file in the editor.Click the Play icon (Run File) located in the top-right corner of the window.Alternatively, right-click inside the file window and select Run Python File in Terminal (or equivalent for your language).Method 3: Automation via Code Runner ExtensionIf you work across multiple languages, you can automate this using a popular extension.Navigate to the Extensions tab (Ctrl+Shift+X or Cmd+Shift+X).Search for and click Install on the Code Runner extension.Open your settings menu (Ctrl+, or Cmd+,) and search for Run In Terminal.Check the box for Code Runner: Run In Terminal to ensure interactive programs accept your typed input.Press Ctrl+Alt+N (Windows/Linux) or Cmd+Option+N (macOS) to instantly run any open program file.What programming language are you currently writing? If you run into an execution error, let me know the exact error message so I can help you troubleshoot your compiler or path setup.14 sitesGetting started with the terminal - Visual Studio CodeWhile you're writing code, you might have to run shell commands to build, test, or deploy your application. The terminal in VS Cod...Visual Studio Code",
-    "topics": [
-      "Health"
-    ],
-    "startDate": "2026-08-19",
-    "endDate": "2026-08-20",
-    "venue": "Sherato Hotel, Toronto, A34 9K8",
-    "city": "Vancuvar",
-    "country": "Canada",
-    "fee": 30,
-    "listenerFee": 30,
-    "speakerFee": 50,
-    "currency": "usd",
-    "capacity": 100,
-    "registrationOpen": true,
-    "imageUrl": "/uploads/5d7f5af90f45aed15f0d1e6a8a52460f"
+    "imageUrl": "/uploads/1785778447947-dl3gri.webp",
+    "imageThumbUrl": "/uploads/1785778447947-bof8kw-thumb.webp",
+    "id": "world-vision-forum-international-conference-trph"
   }
 ]

@@ -11,7 +11,13 @@ const { sendConfirmationEmail, sendContactEmail } = require("./lib/email");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const baseUrl = process.env.BASE_URL || `http://localhost:${PORT}`;
+const isProduction = process.env.NODE_ENV === "production";
+const baseUrl = isProduction
+  ? process.env.BASE_URL || `http://localhost:${PORT}`
+  : process.env.BASE_URL_LOCAL || `http://localhost:${PORT}`;
+
+// Required behind reverse proxies so secure session cookies are issued correctly.
+app.set("trust proxy", 1);
 
 let stripe = null;
 if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("xxxx")) {
@@ -51,6 +57,12 @@ app.post(
 
     if (event.type === "checkout.session.completed") {
       const session = event.data.object;
+
+      if (session.payment_status !== "paid") {
+        return res.json({ received: true });
+      }
+
+      const existing = store.getAllRegistrations().find((r) => r.stripeSessionId === session.id);
       const registration = {
         conferenceId: session.metadata.conferenceId,
         conferenceTitle: session.metadata.conferenceTitle,
@@ -75,16 +87,25 @@ app.post(
         paidAt: new Date().toISOString(),
       };
 
-      const savedRegistration = store.saveRegistration({ ...registration, emailSent: true });
+      const savedRegistration = store.saveRegistration(registration);
       console.log(
         `Registration recorded: ${session.metadata.attendeeEmail} -> ${session.metadata.conferenceTitle}`
       );
 
-      const { sendAdminNotificationEmail } = require("./lib/email");
-      await Promise.all([
-        sendConfirmationEmail(savedRegistration),
-        sendAdminNotificationEmail(savedRegistration),
-      ]);
+      if (!existing || !existing.emailSent) {
+        const { sendAdminNotificationEmail } = require("./lib/email");
+        const [applicantSent, adminSent] = await Promise.all([
+          sendConfirmationEmail(savedRegistration),
+          sendAdminNotificationEmail(savedRegistration),
+        ]);
+        if (applicantSent && adminSent) {
+          store.saveRegistration({
+            stripeSessionId: session.id,
+            emailSent: true,
+            emailSentAt: new Date().toISOString(),
+          });
+        }
+      }
     }
 
     res.json({ received: true });
@@ -94,6 +115,19 @@ app.post(
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
+
+app.use((req, res, next) => {
+  const acceptsHtml = req.method === "GET" && (req.headers.accept || "").includes("text/html");
+
+  if (acceptsHtml) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.set("Pragma", "no-cache");
+    res.set("Expires", "0");
+    res.set("Surrogate-Control", "no-store");
+  }
+
+  next();
+});
 
 app.post("/contact", async (req, res) => {
   const name = (req.body.name || "").trim();
@@ -121,7 +155,9 @@ app.use(
     saveUninitialized: false,
     cookie: {
       maxAge: 1000 * 60 * 60 * 8, // 8 hours
-      secure: process.env.NODE_ENV === "production",
+      secure: process.env.NODE_ENV === "production" ? "auto" : false,
+      sameSite: "lax",
+      httpOnly: true,
     },
   })
 );

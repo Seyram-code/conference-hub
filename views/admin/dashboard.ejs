@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin dashboard — World Vision Forum Inc.</title>
+  <meta name="robots" content="noindex,nofollow" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -21,6 +22,12 @@
       <div class="alert alert-success">Conference posted successfully.</div>
     <% } else if (typeof message !== 'undefined' && message === 'conference_updated') { %>
       <div class="alert alert-success">Conference updated successfully.</div>
+    <% } else if (typeof message !== 'undefined' && message === 'conference_deleted') { %>
+      <div class="alert alert-success">Conference deleted from homepage successfully.</div>
+    <% } else if (typeof message !== 'undefined' && message === 'conferences_cleared') { %>
+      <div class="alert alert-success">All homepage conferences were cleared successfully.</div>
+    <% } else if (typeof message !== 'undefined' && message === 'conference_not_found') { %>
+      <div class="alert alert-error">Conference could not be deleted because it was not found.</div>
     <% } else if (!stripeConfigured) { %>
       <div class="stripe-banner">
         Stripe isn't connected yet. Add your <strong>STRIPE_SECRET_KEY</strong> and <strong>STRIPE_WEBHOOK_SECRET</strong> to your <code>.env</code> file so online registrations can be paid securely.

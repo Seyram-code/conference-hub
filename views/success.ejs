@@ -12,7 +12,11 @@
   </p>
   <div style="margin-top: 14px; padding: 12px 14px; border: 1px solid rgba(31, 111, 99, 0.2); border-radius: 10px; background: rgba(31, 111, 99, 0.05); color: var(--slate);">
     <strong>Confirmation email status:</strong>
-    <span style="margin-left: 6px; color: #1f6f63;">Sent</span>
+    <% if (emailStatus === 'sent') { %>
+      <span style="margin-left: 6px; color: #1f6f63;">Sent</span>
+    <% } else { %>
+      <span style="margin-left: 6px; color: #a4831c;">Pending</span>
+    <% } %>
   </div>
   <% if (badgeUrl) { %>
   <div style="margin-top: 20px;">

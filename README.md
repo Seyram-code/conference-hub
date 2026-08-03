@@ -41,6 +41,11 @@ Then open `.env` and fill in:
 - `STRIPE_ACCOUNT_ID` — optional, but required if you are using a
   Stripe Connect account or connected account for payouts.
 - `STRIPE_WEBHOOK_SECRET` — see step 4 below.
+- `OPENAI_API_KEY` — optional. Enables AI-powered conference Q&A in the
+  on-site chatbot. If not set, the chatbot still answers from available
+  conference data using built-in logic.
+- `OPENAI_MODEL` — optional model override for the chatbot (default:
+  `gpt-4o-mini`).
 
 **Never commit `.env` or paste your secret key anywhere public** (chat,
 email, GitHub, screenshots). Anyone with your secret key can move money

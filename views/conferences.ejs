@@ -1,0 +1,108 @@
+<%- include('partials/header', {
+  pageTitle: pageTitle,
+  pageDescription: pageDescription,
+  pageCanonical: pageCanonical,
+  pageType: pageType
+}) %>
+
+<section class="detail-header">
+  <div class="container">
+    <div class="eyebrow">All conferences</div>
+    <h1>Upcoming conferences and registration opportunities</h1>
+    <p>Browse current World Vision Forum Inc. conferences by date, venue, and registration status.</p>
+  </div>
+</section>
+
+<div class="container">
+  <div class="board" id="upcoming">
+    <div class="board-heading">
+      <h2>Conferences</h2>
+      <span class="board-count"><%= conferences.length %> upcoming events</span>
+    </div>
+
+    <% if (conferences.length === 0) { %>
+      <div class="empty-state">
+        No conferences are scheduled right now. Check back soon.
+      </div>
+    <% } else { %>
+      <% conferences.forEach(function(c) { %>
+        <% const start = new Date(c.startDate + 'T00:00:00'); %>
+        <a class="agenda-row editorial-card" href="/conferences/<%= c.id %>">
+          <div class="date-stamp">
+            <span class="day"><%= String(start.getDate()).padStart(2, '0') %></span>
+            <span class="month"><%= start.toLocaleString('en-US', { month: 'short' }) %></span>
+            <span class="year"><%= start.getFullYear() %></span>
+          </div>
+          <div class="rule"></div>
+          <div class="agenda-card">
+            <% if (c.imageUrl) { %>
+              <img
+                class="agenda-thumbnail"
+                src="<%= c.imageThumbUrl || c.imageUrl %>"
+                alt="<%= c.title %> preview"
+                loading="lazy"
+                decoding="async"
+                width="800"
+                height="600"
+              />
+            <% } %>
+            <div class="agenda-text-wrap">
+              <span class="event-badge">Conference</span>
+              <h3 class="agenda-title"><%= c.title %></h3>
+              <div class="agenda-meta"><%= c.venue %>, <%= c.city %>, <%= c.country %></div>
+              <div class="countdown-line" data-countdown-target="<%= c.startDate %>">Starts in --</div>
+              <% if (c.registrationDeadline) { %>
+                <div class="deadline-line">Registration deadline: <%= new Date(c.registrationDeadline + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></div>
+              <% } %>
+              <div class="topic-tags">
+                <% c.topics.forEach(function(t) { %>
+                  <span class="tag"><%= t %></span>
+                <% }) %>
+              </div>
+              <div class="agenda-footer-row">
+                <span class="fee"><%= c.currency.toUpperCase() %> <%= c.fee.toFixed(2) %></span>
+                <span class="<%= c.registrationOpen ? 'status-open' : 'status-closed' %>">
+                  <%= c.registrationOpen ? 'Registration open' : 'Registration closed' %>
+                </span>
+              </div>
+            </div>
+          </div>
+        </a>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+
+<script>
+  (function () {
+    function formatCountdown(targetDate) {
+      var now = new Date();
+      var diff = targetDate.getTime() - now.getTime();
+      if (diff <= 0) return "Conference has started";
+      var totalSeconds = Math.floor(diff / 1000);
+      var days = Math.floor(totalSeconds / 86400);
+      var hours = Math.floor((totalSeconds % 86400) / 3600);
+      var minutes = Math.floor((totalSeconds % 3600) / 60);
+      var seconds = totalSeconds % 60;
+      return "Starts in " + days + "d " + hours + "h " + minutes + "m " + seconds + "s";
+    }
+
+    var nodes = document.querySelectorAll("[data-countdown-target]");
+    if (!nodes.length) return;
+
+    function tick() {
+      nodes.forEach(function (node) {
+        var dateStr = node.getAttribute("data-countdown-target");
+        if (!dateStr) return;
+        var targetDate = new Date(dateStr + "T00:00:00");
+        if (Number.isNaN(targetDate.getTime())) return;
+        node.textContent = formatCountdown(targetDate);
+      });
+    }
+
+    tick();
+    setInterval(tick, 1000);
+  })();
+</script>
+
+<%- include('partials/footer') %>
