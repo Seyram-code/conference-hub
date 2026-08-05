@@ -2,6 +2,7 @@ const express = require("express");
 const Stripe = require("stripe");
 const QRCode = require("qrcode");
 const store = require("../data/store");
+const { sendConfirmationEmail, sendAdminNotificationEmail } = require("../lib/email");
 
 const router = express.Router();
 let stripe = null;
@@ -313,8 +314,8 @@ router.post("/conferences/:id/register", async (req, res) => {
           startDate: conference.startDate,
           endDate: conference.endDate,
         },
-        success_url: `${process.env.BASE_URL || "http://localhost:3000"}/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${process.env.BASE_URL || "http://localhost:3000"}/conferences/${conference.id}?error=cancelled`,
+        success_url: siteUrl(`/success?session_id={CHECKOUT_SESSION_ID}`),
+        cancel_url: siteUrl(`/conferences/${conference.id}?error=cancelled`),
       },
       getStripeOptions()
     );
@@ -326,6 +327,26 @@ router.post("/conferences/:id/register", async (req, res) => {
   }
 });
 
+router.get("/success", async (req, res) => {
+  const sessionId = req.query.session_id;
+  let session = null;
+  let emailStatus = "pending";
+  let emailError = null;
+
+  try {
+    if (sessionId && process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("xxxx")) {
+      session = await stripe.checkout.sessions.retrieve(sessionId, getStripeOptions());
+    }
+  } catch (err) {
+    console.error("Could not retrieve checkout session:", err.message);
+  }
+  let registration = sessionId ? store.getAllRegistrations().find((r) => r.stripeSessionId === sessionId) : null;
+
+  if (session && session.payment_status === "paid" && !registration) {
+    registration = store.saveRegistration(buildRegistrationFromStripeSession(session));
+  }
+
+  if (registration) {
     // Prefer explicit status from store
     if (registration.emailStatus) {
       emailStatus = registration.emailStatus; // pending | sent | failed
@@ -338,8 +359,48 @@ router.post("/conferences/:id/register", async (req, res) => {
     }
   }
 
-  const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
-  const badgeUrl = registration ? `${baseUrl}/registration/${registration.registrationNumber}` : null;
+  if (
+    session &&
+    session.payment_status === "paid" &&
+    registration &&
+    !registration.emailSent &&
+    emailStatus === "pending"
+  ) {
+    let applicantSent = false;
+    let adminSent = false;
+    let combinedError = null;
+
+    try {
+      await sendConfirmationEmail(registration);
+      applicantSent = true;
+    } catch (err) {
+      console.error("Success page: applicant email failed:", err.message);
+      combinedError = `Applicant email failed: ${err.message}`;
+    }
+
+    try {
+      await sendAdminNotificationEmail(registration);
+      adminSent = true;
+    } catch (err) {
+      console.error("Success page: admin email failed:", err.message);
+      combinedError = combinedError
+        ? `${combinedError}; Admin email failed: ${err.message}`
+        : `Admin email failed: ${err.message}`;
+    }
+
+    registration = store.saveRegistration({
+      stripeSessionId: registration.stripeSessionId,
+      emailSent: applicantSent && adminSent,
+      emailStatus: applicantSent && adminSent ? "sent" : "failed",
+      emailSentAt: applicantSent && adminSent ? new Date().toISOString() : null,
+      emailError: combinedError,
+    });
+
+    emailStatus = registration.emailStatus || "pending";
+    emailError = registration.emailError || null;
+  }
+
+  const badgeUrl = registration ? siteUrl(`/registration/${registration.registrationNumber}`) : null;
 
   res.render("success", {
     session,

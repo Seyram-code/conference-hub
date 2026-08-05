@@ -14,10 +14,22 @@
     <strong>Confirmation email status:</strong>
     <% if (emailStatus === 'sent') { %>
       <span style="margin-left: 6px; color: #1f6f63;">Sent</span>
+    <% } else if (emailStatus === 'failed') { %>
+      <span style="margin-left: 6px; color: #b42318;">Failed</span>
+      <% if (emailError) { %>
+        <div style="margin-top:6px; font-size: 0.9rem; color:#b42318;"><%= emailError %></div>
+      <% } %>
     <% } else { %>
       <span style="margin-left: 6px; color: #a4831c;">Pending</span>
     <% } %>
   </div>
+  <% if (shouldAutoRefresh) { %>
+  <script>
+    setTimeout(function () {
+      window.location.reload();
+    }, 5000);
+  </script>
+  <% } %>
   <% if (badgeUrl) { %>
   <div style="margin-top: 20px;">
     <a href="<%= badgeUrl %>" class="btn btn-primary" target="_blank">View &amp; Print Registration Badge</a>
