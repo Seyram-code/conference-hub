@@ -7,7 +7,7 @@ const path = require("path");
 const store = require("./data/store");
 const publicRoutes = require("./routes/public");
 const adminRoutes = require("./routes/admin");
-const { sendConfirmationEmail, sendContactEmail } = require("./lib/email");
+const { sendConfirmationEmail, sendContactEmail, sendAdminNotificationEmail } = require("./lib/email");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -38,7 +38,8 @@ app.post(
   express.raw({ type: "application/json" }),
   async (req, res) => {
     if (!stripe) {
-      return res.status(503).json({ error: "Stripe is not configured" });
+      console.error("Stripe is not configured; webhook ignored.");
+      return res.status(500).send("Stripe not configured");
     }
 
     const sig = req.headers["stripe-signature"];
@@ -55,60 +56,90 @@ app.post(
       return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object;
+    try {
+      if (event.type === "checkout.session.completed") {
+        const checkoutSession = event.data.object;
 
-      if (session.payment_status !== "paid") {
-        return res.json({ received: true });
-      }
+        if (checkoutSession.payment_status !== "paid") {
+          return res.json({ received: true });
+        }
 
-      const existing = store.getAllRegistrations().find((r) => r.stripeSessionId === session.id);
-      const registration = {
-        conferenceId: session.metadata.conferenceId,
-        conferenceTitle: session.metadata.conferenceTitle,
-        attendeeName: session.metadata.attendeeName,
-        attendeeEmail: session.metadata.attendeeEmail,
-        ticketType: session.metadata.ticketType,
-        ticketFee: parseFloat(session.metadata.ticketFee) || 0,
-        amountPaid: session.amount_total / 100,
-        currency: session.currency,
-        venue: session.metadata.venue || "",
-        city: session.metadata.city || "",
-        country: session.metadata.attendeeCountry || session.metadata.country || "",
-        attendeeCountry: session.metadata.attendeeCountry || "",
-        attendeeDob: session.metadata.attendeeDob || "",
-        passportNumber: session.metadata.passportNumber || "",
-        passportExpiry: session.metadata.passportExpiry || "",
-        phoneNumber: session.metadata.phoneNumber || "",
-        attendeeAddress: session.metadata.attendeeAddress || "",
-        startDate: session.metadata.startDate || "",
-        endDate: session.metadata.endDate || "",
-        stripeSessionId: session.id,
-        paidAt: new Date().toISOString(),
-      };
+        const existing = store.getAllRegistrations().find(
+          (r) => r.stripeSessionId === checkoutSession.id
+        );
 
-      const savedRegistration = store.saveRegistration(registration);
-      console.log(
-        `Registration recorded: ${session.metadata.attendeeEmail} -> ${session.metadata.conferenceTitle}`
-      );
+        const registration = {
+          conferenceId: checkoutSession.metadata.conferenceId,
+          conferenceTitle: checkoutSession.metadata.conferenceTitle,
+          attendeeName: checkoutSession.metadata.attendeeName,
+          attendeeEmail: checkoutSession.metadata.attendeeEmail,
+          ticketType: checkoutSession.metadata.ticketType,
+          ticketFee: parseFloat(checkoutSession.metadata.ticketFee) || 0,
+          amountPaid: checkoutSession.amount_total / 100,
+          currency: checkoutSession.currency,
+          venue: checkoutSession.metadata.venue || "",
+          city: checkoutSession.metadata.city || "",
+          country: checkoutSession.metadata.attendeeCountry || checkoutSession.metadata.country || "",
+          attendeeCountry: checkoutSession.metadata.attendeeCountry || "",
+          attendeeDob: checkoutSession.metadata.attendeeDob || "",
+          passportNumber: checkoutSession.metadata.passportNumber || "",
+          passportExpiry: checkoutSession.metadata.passportExpiry || "",
+          phoneNumber: checkoutSession.metadata.phoneNumber || "",
+          attendeeAddress: checkoutSession.metadata.attendeeAddress || "",
+          startDate: checkoutSession.metadata.startDate || "",
+          endDate: checkoutSession.metadata.endDate || "",
+          stripeSessionId: checkoutSession.id,
+          paidAt: new Date().toISOString(),
+        };
 
-      if (!existing || !existing.emailSent) {
-        const { sendAdminNotificationEmail } = require("./lib/email");
-        const [applicantSent, adminSent] = await Promise.all([
-          sendConfirmationEmail(savedRegistration),
-          sendAdminNotificationEmail(savedRegistration),
-        ]);
-        if (applicantSent && adminSent) {
+        const savedRegistration = store.saveRegistration(registration);
+        console.log(
+          `Registration recorded: ${checkoutSession.metadata.attendeeEmail} -> ${checkoutSession.metadata.conferenceTitle}`
+        );
+
+        if (!existing || !existing.emailSent) {
           store.saveRegistration({
-            stripeSessionId: session.id,
-            emailSent: true,
-            emailSentAt: new Date().toISOString(),
+            stripeSessionId: checkoutSession.id,
+            emailStatus: "pending",
+          });
+
+          let applicantSent = false;
+          let adminSent = false;
+          let emailError = null;
+
+          try {
+            await sendConfirmationEmail(savedRegistration);
+            applicantSent = true;
+          } catch (err) {
+            console.error("Failed to send applicant confirmation email:", err.message);
+            emailError = `Applicant email failed: ${err.message}`;
+          }
+
+          try {
+            await sendAdminNotificationEmail(savedRegistration);
+            adminSent = true;
+          } catch (err) {
+            console.error("Failed to send admin notification email:", err.message);
+            emailError = emailError
+              ? `${emailError}; Admin email failed: ${err.message}`
+              : `Admin email failed: ${err.message}`;
+          }
+
+          store.saveRegistration({
+            stripeSessionId: checkoutSession.id,
+            emailSent: applicantSent && adminSent,
+            emailStatus: applicantSent && adminSent ? "sent" : "failed",
+            emailSentAt: applicantSent && adminSent ? new Date().toISOString() : null,
+            emailError: emailError,
           });
         }
       }
-    }
 
-    res.json({ received: true });
+      res.json({ received: true });
+    } catch (err) {
+      console.error("Webhook processing error:", err);
+      res.status(200).json({ received: true, error: err.message });
+    }
   }
 );
 
