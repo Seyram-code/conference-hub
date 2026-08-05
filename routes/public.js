@@ -326,63 +326,30 @@ router.post("/conferences/:id/register", async (req, res) => {
   }
 });
 
-router.get("/success", async (req, res) => {
-  const sessionId = req.query.session_id;
-  let session = null;
-  let emailStatus = "pending";
-  try {
-    if (sessionId && process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("xxxx")) {
-      session = await stripe.checkout.sessions.retrieve(sessionId, getStripeOptions());
+    // Prefer explicit status from store
+    if (registration.emailStatus) {
+      emailStatus = registration.emailStatus; // pending | sent | failed
+    } else if (registration.emailSent) {
+      emailStatus = "sent";
     }
-  } catch (err) {
-    console.error("Could not retrieve checkout session:", err.message);
-  }
-  let registration = sessionId ? store.getAllRegistrations().find((r) => r.stripeSessionId === sessionId) : null;
 
-  if (session && session.payment_status === "paid" && !registration) {
-    registration = store.saveRegistration(buildRegistrationFromStripeSession(session));
-  }
-
-  if (registration && registration.emailSent) {
-    emailStatus = "sent";
-  }
-
-  if (
-    session &&
-    session.payment_status === "paid" &&
-    registration &&
-    !registration.emailSent
-  ) {
-    try {
-      const { sendConfirmationEmail, sendAdminNotificationEmail } = require("../lib/email");
-      const [applicantSent, adminSent] = await Promise.all([
-        sendConfirmationEmail(registration),
-        sendAdminNotificationEmail(registration),
-      ]);
-
-      if (applicantSent && adminSent) {
-        registration = store.saveRegistration({
-          stripeSessionId: registration.stripeSessionId,
-          emailSent: true,
-          emailSentAt: new Date().toISOString(),
-        });
-        emailStatus = "sent";
-      }
-    } catch (err) {
-      console.error("Success page email fallback failed:", err.message);
+    if (emailStatus === "failed") {
+      emailError = registration.emailError || "Email delivery failed.";
     }
   }
 
   const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
   const badgeUrl = registration ? `${baseUrl}/registration/${registration.registrationNumber}` : null;
+
   res.render("success", {
     session,
     registration,
     badgeUrl,
     emailStatus,
+    emailError,
+    shouldAutoRefresh: emailStatus === "pending",
     pageTitle: "Registration confirmed — World Vision Forum Inc.",
-    pageDescription:
-      "Your conference registration is confirmed. Review your badge, receipt, and confirmation status.",
+    pageDescription: "Your conference registration is confirmed.",
     pageCanonical: siteUrl("/success"),
     pageRobots: "noindex,nofollow",
   });

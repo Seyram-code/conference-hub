@@ -82,7 +82,13 @@ function generateRegistrationNumber() {
 
 function mergeRegistration(existing, incoming) {
   const merged = { ...existing };
+  const clearableFields = ["emailError", "emailSentAt"];
+
   Object.entries(incoming || {}).forEach(([key, value]) => {
+    if (clearableFields.includes(key)) {
+      merged[key] = value === undefined ? merged[key] : value;
+      return;
+    }
     if (value !== undefined && value !== null && value !== "") {
       merged[key] = value;
     }
