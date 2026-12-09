@@ -16,43 +16,84 @@
       </div>
     </div>
 
-    <div class="hero-visual" aria-label="Conference photography collage">
-      <div class="image-stack image-stack-main">
-        <img
-          src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=68"
-          srcset="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=640&q=66 640w, https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=68 900w, https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=70 1200w"
-          sizes="(max-width: 900px) 92vw, 520px"
-          alt="Conference audience viewing a presentation"
-          width="1200"
-          height="760"
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-        />
-      </div>
-      <div class="image-stack image-stack-small top">
-        <img
-          src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=560&q=64"
-          srcset="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=420&q=62 420w, https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=560&q=64 560w, https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=760&q=66 760w"
-          sizes="(max-width: 900px) 44vw, 220px"
-          alt="Panel discussion at a conference"
-          width="760"
-          height="520"
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-      <div class="image-stack image-stack-small bottom">
-        <img
-          src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=560&q=64"
-          srcset="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=420&q=62 420w, https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=560&q=64 560w, https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=760&q=66 760w"
-          sizes="(max-width: 900px) 44vw, 220px"
-          alt="Networking between delegates"
-          width="760"
-          height="520"
-          loading="lazy"
-          decoding="async"
-        />
+    <div class="hero-visual" aria-label="Canadian conference destination carousel">
+      <div class="destination-slider" data-destination-slider>
+        <div class="destination-slides">
+          <article class="destination-slide is-active" data-slide aria-hidden="false">
+            <img
+              src="/images/toronto.jpg"
+              alt="Toronto skyline and waterfront"
+              width="1200"
+              height="800"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+            <div class="destination-overlay">
+              <span class="destination-kicker">Ontario</span>
+              <h2>Toronto</h2>
+            </div>
+          </article>
+          <article class="destination-slide" data-slide aria-hidden="true">
+            <img
+              src="/images/alberta.jpg"
+              alt="Mountain landscape in Alberta"
+              width="1200"
+              height="800"
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="destination-overlay">
+              <span class="destination-kicker">Rocky Mountains</span>
+              <h2>Alberta</h2>
+            </div>
+          </article>
+          <article class="destination-slide" data-slide aria-hidden="true">
+            <img
+              src="/images/vancouver.jpg"
+              alt="Vancouver skyline and mountains"
+              width="1200"
+              height="800"
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="destination-overlay">
+              <span class="destination-kicker">British Columbia</span>
+              <h2>Vancouver</h2>
+            </div>
+          </article>
+          <article class="destination-slide" data-slide aria-hidden="true">
+            <img
+              src="/images/montreal.jpg"
+              alt="Historic Montréal architecture"
+              width="1200"
+              height="800"
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="destination-overlay">
+              <span class="destination-kicker">Québec</span>
+              <h2>Montréal</h2>
+            </div>
+          </article>
+        </div>
+
+        <button class="slider-arrow slider-arrow-prev" type="button" data-slider-prev aria-label="Previous destination">
+          <span aria-hidden="true">&#8592;</span>
+        </button>
+        <button class="slider-arrow slider-arrow-next" type="button" data-slider-next aria-label="Next destination">
+          <span aria-hidden="true">&#8594;</span>
+        </button>
+
+        <div class="slider-footer">
+          <div class="slider-dots" role="tablist" aria-label="Choose a destination">
+            <button class="slider-dot is-active" type="button" role="tab" aria-selected="true" aria-label="Show Toronto" data-slider-dot="0"></button>
+            <button class="slider-dot" type="button" role="tab" aria-selected="false" aria-label="Show Alberta" data-slider-dot="1"></button>
+            <button class="slider-dot" type="button" role="tab" aria-selected="false" aria-label="Show Vancouver" data-slider-dot="2"></button>
+            <button class="slider-dot" type="button" role="tab" aria-selected="false" aria-label="Show Montréal" data-slider-dot="3"></button>
+          </div>
+          <span class="slider-location"><span data-slide-number>01</span> / 04</span>
+        </div>
       </div>
       <div class="hero-badge">
         <strong><%= conferences.length %></strong>
@@ -258,6 +299,90 @@
 
     tick();
     setInterval(tick, 1000);
+  })();
+</script>
+
+<script>
+  (function () {
+    var slider = document.querySelector("[data-destination-slider]");
+    if (!slider) return;
+
+    var slides = Array.prototype.slice.call(slider.querySelectorAll("[data-slide]"));
+    var dots = Array.prototype.slice.call(slider.querySelectorAll("[data-slider-dot]"));
+    var number = slider.querySelector("[data-slide-number]");
+    var current = 0;
+    var timer = null;
+    var touchStartX = 0;
+
+    function showSlide(index) {
+      current = (index + slides.length) % slides.length;
+
+      slides.forEach(function (slide, slideIndex) {
+        var active = slideIndex === current;
+        slide.classList.toggle("is-active", active);
+        slide.setAttribute("aria-hidden", active ? "false" : "true");
+      });
+
+      dots.forEach(function (dot, dotIndex) {
+        var active = dotIndex === current;
+        dot.classList.toggle("is-active", active);
+        dot.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      if (number) number.textContent = String(current + 1).padStart(2, "0");
+    }
+
+    function stopTimer() {
+      if (timer) window.clearInterval(timer);
+      timer = null;
+    }
+
+    function startTimer() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      stopTimer();
+      timer = window.setInterval(function () { showSlide(current + 1); }, 5200);
+    }
+
+    slider.querySelector("[data-slider-prev]").addEventListener("click", function () {
+      showSlide(current - 1);
+      startTimer();
+    });
+
+    slider.querySelector("[data-slider-next]").addEventListener("click", function () {
+      showSlide(current + 1);
+      startTimer();
+    });
+
+    dots.forEach(function (dot) {
+      dot.addEventListener("click", function () {
+        showSlide(Number(dot.getAttribute("data-slider-dot")));
+        startTimer();
+      });
+    });
+
+    slider.addEventListener("mouseenter", stopTimer);
+    slider.addEventListener("mouseleave", startTimer);
+    slider.addEventListener("focusin", stopTimer);
+    slider.addEventListener("focusout", startTimer);
+
+    slider.addEventListener("touchstart", function (event) {
+      touchStartX = event.changedTouches[0].clientX;
+    }, { passive: true });
+
+    slider.addEventListener("touchend", function (event) {
+      var distance = event.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(distance) < 45) return;
+      showSlide(current + (distance < 0 ? 1 : -1));
+      startTimer();
+    }, { passive: true });
+
+    slider.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft") showSlide(current - 1);
+      if (event.key === "ArrowRight") showSlide(current + 1);
+    });
+
+    showSlide(0);
+    startTimer();
   })();
 </script>
 
