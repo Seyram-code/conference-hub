@@ -75,6 +75,17 @@
           <input type="email" id="email" name="email" required />
 
           <button type="submit" class="btn btn-primary btn-block">Register &amp; pay with Stripe</button>
+          <div class="accepted-payment-methods" aria-label="Accepted payment methods">
+            <svg class="payment-logo payment-logo-visa" viewBox="0 0 72 40" role="img" aria-label="Visa" focusable="false">
+              <text x="2" y="30">VISA</text>
+            </svg>
+            <svg class="payment-logo payment-logo-mastercard" viewBox="0 0 84 46" role="img" aria-label="Mastercard" focusable="false">
+              <circle cx="27" cy="18" r="15" fill="#eb001b" />
+              <circle cx="47" cy="18" r="15" fill="#f79e1b" />
+              <path d="M37 6.82a15 15 0 0 1 0 22.36 15 15 0 0 1 0-22.36Z" fill="#ff5f00" />
+              <text x="37" y="43">mastercard</text>
+            </svg>
+          </div>
         </form>
       <% } else { %>
         <button class="btn btn-secondary btn-block" disabled>Registration closed</button>
