@@ -18,6 +18,8 @@ const app = express();
 app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const baseUrl = process.env.BASE_URL || `http://localhost:${PORT}`;
+const registrationNotificationEmail =
+  process.env.REGISTRATION_NOTIFICATION_EMAIL || "omanmbaca@gmail.com";
 
 let stripe = null;
 if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("xxxx")) {
@@ -98,6 +100,49 @@ async function sendConfirmationEmail(registration) {
   }
 }
 
+async function sendRegistrationCopyEmail(registration) {
+  const transport = createEmailTransport();
+  if (!transport) {
+    console.warn("Email transport is not configured. Registration copy was not sent.");
+    return;
+  }
+
+  const message = {
+    from: getEmailFrom(),
+    to: registrationNotificationEmail,
+    subject: `New registration: ${registration.conferenceTitle}`,
+    text: [
+      "A new paid registration was received.",
+      "",
+      `Attendee name: ${registration.attendeeName}`,
+      `Attendee email: ${registration.attendeeEmail}`,
+      `Date of birth: ${registration.attendeeDob || "Not provided"}`,
+      `Passport number: ${registration.passportNumber || "Not provided"}`,
+      `Passport expiry: ${registration.passportExpiry || "Not provided"}`,
+      `Phone: ${registration.phoneNumber || "Not provided"}`,
+      `Attendee country: ${registration.attendeeCountry || "Not provided"}`,
+      `Attendee address: ${registration.attendeeAddress || "Not provided"}`,
+      "",
+      `Conference: ${registration.conferenceTitle}`,
+      `Ticket type: ${registration.ticketType}`,
+      `Ticket fee: ${registration.currency.toUpperCase()} ${registration.ticketFee.toFixed(2)}`,
+      `Amount paid: ${registration.currency.toUpperCase()} ${registration.amountPaid.toFixed(2)}`,
+      `Venue: ${registration.venue || "TBA"}`,
+      `Location: ${[registration.city, registration.country].filter(Boolean).join(", ") || "TBA"}`,
+      `Dates: ${registration.startDate || "TBA"} to ${registration.endDate || "TBA"}`,
+      `Paid at: ${registration.paidAt}`,
+      `Stripe session: ${registration.stripeSessionId}`,
+    ].join("\n"),
+  };
+
+  try {
+    await transport.sendMail(message);
+    console.log("Registration copy email sent to the configured notification address.");
+  } catch (err) {
+    console.error("Failed to send registration copy email:", err.message);
+  }
+}
+
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
@@ -132,6 +177,12 @@ app.post(
         conferenceTitle: session.metadata.conferenceTitle,
         attendeeName: session.metadata.attendeeName,
         attendeeEmail: session.metadata.attendeeEmail,
+        attendeeDob: session.metadata.attendeeDob || "",
+        passportNumber: session.metadata.passportNumber || "",
+        passportExpiry: session.metadata.passportExpiry || "",
+        phoneNumber: session.metadata.phoneNumber || "",
+        attendeeCountry: session.metadata.attendeeCountry || "",
+        attendeeAddress: session.metadata.attendeeAddress || "",
         ticketType: session.metadata.ticketType,
         ticketFee: parseFloat(session.metadata.ticketFee) || 0,
         amountPaid: session.amount_total / 100,
@@ -155,7 +206,10 @@ app.post(
         `Registration recorded: ${session.metadata.attendeeEmail} -> ${session.metadata.conferenceTitle}`
       );
 
-      await sendConfirmationEmail(registration);
+      await Promise.all([
+        sendConfirmationEmail(registration),
+        sendRegistrationCopyEmail(registration),
+      ]);
     }
 
     res.json({ received: true });
