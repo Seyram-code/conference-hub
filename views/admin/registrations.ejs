@@ -7,13 +7,9 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <div class="admin-topbar">
-    <div class="container">
-      <a href="/admin" style="font-family: var(--font-display); font-weight: 700;">← Back to dashboard</a>
-    </div>
-  </div>
+  <%- include('../partials/admin-topbar', { adminPage: 'registrations' }) %>
 
-  <div class="container" style="padding-top: 32px; padding-bottom: 80px;">
+  <main class="container admin-page">
     <div class="page-title-row">
       <div>
         <h1>Applicant registrations</h1>
@@ -68,7 +64,7 @@
         </tbody>
       </table>
     <% } %>
-  </div>
+  </main>
 
   <%- include('../partials/footer') %>
 </body>

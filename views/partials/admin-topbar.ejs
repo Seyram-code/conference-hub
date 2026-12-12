@@ -1,0 +1,17 @@
+<%
+  const currentAdminPage = typeof adminPage === "undefined" ? "" : adminPage;
+%>
+<div class="admin-topbar">
+  <div class="container">
+    <a href="/admin" class="admin-brand">World Vision Forum <span>Admin</span></a>
+    <nav class="admin-nav" aria-label="Admin sections">
+      <a href="/admin" class="<%= currentAdminPage === 'dashboard' ? 'is-active' : '' %>" <%= currentAdminPage === 'dashboard' ? 'aria-current="page"' : '' %>>Dashboard</a>
+      <a href="/admin/conferences" class="<%= currentAdminPage === 'conferences' ? 'is-active' : '' %>" <%= currentAdminPage === 'conferences' ? 'aria-current="page"' : '' %>>Conferences</a>
+      <a href="/admin/registrations" class="<%= currentAdminPage === 'registrations' ? 'is-active' : '' %>" <%= currentAdminPage === 'registrations' ? 'aria-current="page"' : '' %>>Registrations</a>
+      <a href="/admin/hero-slides" class="<%= currentAdminPage === 'hero-slides' ? 'is-active' : '' %>" <%= currentAdminPage === 'hero-slides' ? 'aria-current="page"' : '' %>>Hero slides</a>
+    </nav>
+    <form method="POST" action="/admin/logout">
+      <button type="submit" class="link-btn admin-logout">Log out</button>
+    </form>
+  </div>
+</div>

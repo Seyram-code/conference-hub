@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hero slides — World Vision Forum Admin</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <%- include('../partials/admin-topbar', { adminPage: 'hero-slides' }) %>
+
+  <main class="container admin-page">
+    <% if (message === 'hero_slide_updated') { %>
+      <div class="alert alert-success">Homepage hero slide updated successfully.</div>
+    <% } %>
+
+    <section class="admin-panel hero-manager">
+      <div class="admin-panel-heading">
+        <div>
+          <div class="section-kicker">Homepage</div>
+          <h1>Hero slideshow</h1>
+          <p>Replace images and update their descriptions. Slides rotate every six seconds.</p>
+        </div>
+        <a class="admin-preview-link" href="/#top" target="_blank" rel="noopener">Preview homepage ↗</a>
+      </div>
+
+      <div class="hero-admin-grid">
+        <% heroSlides.forEach(function(slide, index) { %>
+          <article class="hero-admin-card">
+            <div class="hero-admin-image">
+              <img src="<%= slide.imageUrl %>" alt="<%= slide.altText %>" />
+              <span>Slide <%= index + 1 %></span>
+            </div>
+            <form action="/admin/hero-slides/<%= slide.id %>" method="POST" enctype="multipart/form-data">
+              <label for="hero-image-<%= slide.id %>">Replace image</label>
+              <input id="hero-image-<%= slide.id %>" type="file" name="heroImage" accept="image/jpeg,image/png,image/webp,image/gif" />
+              <p class="admin-field-help">JPEG, PNG, WebP, or GIF · up to 5 MB. Leave blank to keep the current image.</p>
+
+              <label for="hero-alt-<%= slide.id %>">Image description</label>
+              <input id="hero-alt-<%= slide.id %>" type="text" name="altText" value="<%= slide.altText %>" maxlength="255" required />
+              <label for="hero-caption-<%= slide.id %>">Location caption</label>
+              <input id="hero-caption-<%= slide.id %>" type="text" name="locationCaption" value="<%= slide.locationCaption %>" maxlength="120" required />
+              <div class="hero-focal-fields">
+                <div>
+                  <label for="hero-desktop-focus-<%= slide.id %>">Desktop focus (X% Y%)</label>
+                  <input id="hero-desktop-focus-<%= slide.id %>" type="text" name="desktopFocalPoint" value="<%= slide.desktopFocalPoint %>" pattern="(?:100|\d{1,2})%\s+(?:100|\d{1,2})%" />
+                </div>
+                <div>
+                  <label for="hero-mobile-focus-<%= slide.id %>">Mobile focus (X% Y%)</label>
+                  <input id="hero-mobile-focus-<%= slide.id %>" type="text" name="mobileFocalPoint" value="<%= slide.mobileFocalPoint %>" pattern="(?:100|\d{1,2})%\s+(?:100|\d{1,2})%" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Save slide</button>
+            </form>
+          </article>
+        <% }) %>
+      </div>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+</body>
+</html>

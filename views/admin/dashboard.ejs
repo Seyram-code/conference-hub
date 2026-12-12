@@ -7,22 +7,13 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <div class="admin-topbar">
-    <div class="container">
-      <a href="/" class="admin-brand">World Vision Forum <span>Admin</span></a>
-      <form method="POST" action="/admin/logout">
-        <button type="submit" class="link-btn admin-logout">Log out</button>
-      </form>
-    </div>
-  </div>
+  <%- include('../partials/admin-topbar', { adminPage: 'dashboard' }) %>
 
-  <div class="container admin-dashboard">
+  <main class="container admin-dashboard">
     <% if (typeof message !== 'undefined' && message === 'conference_created') { %>
       <div class="alert alert-success">Conference posted successfully.</div>
     <% } else if (typeof message !== 'undefined' && message === 'conference_updated') { %>
       <div class="alert alert-success">Conference updated successfully.</div>
-    <% } else if (typeof message !== 'undefined' && message === 'hero_slide_updated') { %>
-      <div class="alert alert-success">Homepage hero slide updated successfully.</div>
     <% } else if (!stripeConfigured) { %>
       <div class="stripe-banner">
         Stripe isn't connected yet. Add your <strong>STRIPE_SECRET_KEY</strong> and <strong>STRIPE_WEBHOOK_SECRET</strong> to your <code>.env</code> file so online registrations can be paid securely.
@@ -31,116 +22,46 @@
       <div class="alert alert-success">Stripe is ready. Your registrations can now be paid through your connected account.</div>
     <% } %>
 
-    <div class="admin-dashboard-heading">
+    <header class="admin-dashboard-heading">
       <div>
         <div class="section-kicker">Workspace</div>
         <h1>Dashboard</h1>
-        <p>Manage your conferences, registrations, and homepage experience.</p>
+        <p>Choose a section to manage your conferences, registrations, or homepage.</p>
       </div>
-      <div class="admin-dashboard-actions">
+    </header>
+
+    <section class="admin-workspace-grid" aria-label="Admin sections">
+      <article class="admin-workspace-card">
+        <div class="admin-workspace-card-top">
+          <span class="section-kicker">Events</span>
+          <strong><%= conferences.length %></strong>
+        </div>
+        <h2>Conferences</h2>
+        <p>Create, update, and review your published and upcoming conferences.</p>
+        <a href="/admin/conferences" class="btn btn-primary">Manage conferences</a>
+      </article>
+
+      <article class="admin-workspace-card">
+        <div class="admin-workspace-card-top">
+          <span class="section-kicker">Attendees</span>
+          <strong><%= (registrations || []).length %></strong>
+        </div>
+        <h2>Registrations</h2>
+        <p>Review attendee details and registration payments.</p>
         <a href="/admin/registrations" class="btn btn-secondary">View registrations</a>
-        <a href="/admin/conferences/new" class="btn btn-primary">Post a new conference</a>
-      </div>
-    </div>
+      </article>
 
-    <div class="admin-stat-grid">
-      <div class="admin-stat-card"><span>Conferences</span><strong><%= conferences.length %></strong></div>
-      <div class="admin-stat-card"><span>Registrations</span><strong><%= (registrations || []).length %></strong></div>
-      <div class="admin-stat-card"><span>Hero slides</span><strong><%= heroSlides.length %></strong></div>
-    </div>
-
-    <section class="admin-panel hero-manager" id="hero-images">
-      <div class="admin-panel-heading">
-        <div>
-          <div class="section-kicker">Homepage</div>
-          <h2>Hero slideshow</h2>
-          <p>Replace images and update their descriptions. Slides rotate every six seconds.</p>
+      <article class="admin-workspace-card">
+        <div class="admin-workspace-card-top">
+          <span class="section-kicker">Homepage</span>
+          <strong><%= heroSlides.length %></strong>
         </div>
-        <a class="admin-preview-link" href="/#top" target="_blank" rel="noopener">Preview homepage ↗</a>
-      </div>
-
-      <div class="hero-admin-grid">
-        <% heroSlides.forEach(function(slide, index) { %>
-          <article class="hero-admin-card">
-            <div class="hero-admin-image">
-              <img src="<%= slide.imageUrl %>" alt="<%= slide.altText %>" />
-              <span>Slide <%= index + 1 %></span>
-            </div>
-            <form action="/admin/hero-slides/<%= slide.id %>" method="POST" enctype="multipart/form-data">
-              <label for="hero-image-<%= slide.id %>">Replace image</label>
-              <input id="hero-image-<%= slide.id %>" type="file" name="heroImage" accept="image/jpeg,image/png,image/webp,image/gif" />
-              <p class="admin-field-help">JPEG, PNG, WebP, or GIF · up to 5 MB. Leave blank to keep the current image.</p>
-
-              <label for="hero-alt-<%= slide.id %>">Image description</label>
-              <input id="hero-alt-<%= slide.id %>" type="text" name="altText" value="<%= slide.altText %>" maxlength="255" required />
-              <label for="hero-caption-<%= slide.id %>">Location caption</label>
-              <input id="hero-caption-<%= slide.id %>" type="text" name="locationCaption" value="<%= slide.locationCaption %>" maxlength="120" required />
-              <div class="hero-focal-fields">
-                <div>
-                  <label for="hero-desktop-focus-<%= slide.id %>">Desktop focus (X% Y%)</label>
-                  <input id="hero-desktop-focus-<%= slide.id %>" type="text" name="desktopFocalPoint" value="<%= slide.desktopFocalPoint %>" pattern="(?:100|\d{1,2})%\s+(?:100|\d{1,2})%" />
-                </div>
-                <div>
-                  <label for="hero-mobile-focus-<%= slide.id %>">Mobile focus (X% Y%)</label>
-                  <input id="hero-mobile-focus-<%= slide.id %>" type="text" name="mobileFocalPoint" value="<%= slide.mobileFocalPoint %>" pattern="(?:100|\d{1,2})%\s+(?:100|\d{1,2})%" />
-                </div>
-              </div>
-              <button type="submit" class="btn btn-primary">Save slide</button>
-            </form>
-          </article>
-        <% }) %>
-      </div>
+        <h2>Hero slides</h2>
+        <p>Update slideshow images, descriptions, captions, and focal points.</p>
+        <a href="/admin/hero-slides" class="btn btn-secondary">Manage hero slides</a>
+      </article>
     </section>
-
-    <section class="admin-panel conference-manager">
-      <div class="admin-panel-heading">
-        <div>
-          <div class="section-kicker">Events</div>
-          <h2>Conferences</h2>
-          <p>Review and manage your published and upcoming events.</p>
-        </div>
-      </div>
-      <div class="admin-table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Dates</th>
-              <th>Venue</th>
-              <th>Fee</th>
-              <th>Status</th>
-              <th>Registrations</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% conferences.forEach(function(c) { %>
-              <tr>
-                <td><strong><%= c.title %></strong></td>
-                <td><%= c.startDate %> → <%= c.endDate %></td>
-                <td><%= c.venue %>, <%= c.city %></td>
-                <td><%= c.currency.toUpperCase() %> <%= c.fee.toFixed(2) %></td>
-                <td><%= c.registrationOpen ? 'Open' : 'Closed' %></td>
-                <td><%= registrationCount(c.id) %></td>
-                <td>
-                  <div class="row-actions">
-                    <a class="link-btn" href="/admin/conferences/<%= c.id %>/edit">Edit</a>
-                    <a class="link-btn" href="/conferences/<%= c.id %>" target="_blank" rel="noopener">View</a>
-                    <form action="/admin/conferences/<%= c.id %>/delete" method="POST" onsubmit="return confirm('Delete this conference? This cannot be undone.');">
-                      <button type="submit" class="link-btn danger">Delete</button>
-                    </form>
-                  </div>
-                </td>
-              </tr>
-            <% }) %>
-            <% if (conferences.length === 0) { %>
-              <tr><td colspan="7" class="admin-empty-row">No conferences yet. Post your first one.</td></tr>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
+  </main>
 
   <%- include('../partials/footer') %>
 </body>

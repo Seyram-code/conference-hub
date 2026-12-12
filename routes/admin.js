@@ -115,6 +115,28 @@ router.get("/", requireAdmin, asyncRoute(async (req, res) => {
     registrationCount: (id) => registrations.filter((r) => r.conferenceId === id).length,
     stripeConfigured,
     message: req.query.message || "",
+    adminPage: "dashboard",
+  });
+}));
+
+router.get("/conferences", requireAdmin, asyncRoute(async (req, res) => {
+  const [conferences, registrations] = await Promise.all([
+    store.getAllConferences(),
+    store.getAllRegistrations(),
+  ]);
+  res.render("admin/conferences", {
+    conferences,
+    registrationCount: (id) => registrations.filter((registration) => registration.conferenceId === id).length,
+    adminPage: "conferences",
+  });
+}));
+
+router.get("/hero-slides", requireAdmin, asyncRoute(async (req, res) => {
+  const heroSlides = await store.getHeroSlides();
+  res.render("admin/hero-slides", {
+    heroSlides,
+    message: req.query.message || "",
+    adminPage: "hero-slides",
   });
 }));
 
@@ -143,18 +165,18 @@ router.post("/hero-slides/:id", requireAdmin, upload.single("heroImage"), asyncR
     desktopFocalPoint,
     mobileFocalPoint,
   });
-  res.redirect("/admin?message=hero_slide_updated");
+  res.redirect("/admin/hero-slides?message=hero_slide_updated");
 }));
 
 router.get("/registrations", requireAdmin, asyncRoute(async (req, res) => {
   const registrations = await store.getAllRegistrations();
-  res.render("admin/registrations", { registrations });
+  res.render("admin/registrations", { registrations, adminPage: "registrations" });
 }));
 
 // --- Create ---
 
 router.get("/conferences/new", requireAdmin, (req, res) => {
-  res.render("admin/form", { conference: null });
+  res.render("admin/form", { conference: null, adminPage: "conferences" });
 });
 
 router.post("/conferences", requireAdmin, upload.single("conferenceImage"), asyncRoute(async (req, res) => {
@@ -194,7 +216,7 @@ router.post("/conferences", requireAdmin, upload.single("conferenceImage"), asyn
 router.get("/conferences/:id/edit", requireAdmin, asyncRoute(async (req, res) => {
   const conference = await store.getConferenceById(req.params.id);
   if (!conference) return res.status(404).render("404");
-  res.render("admin/form", { conference });
+  res.render("admin/form", { conference, adminPage: "conferences" });
 }));
 
 router.post("/conferences/:id", requireAdmin, upload.single("conferenceImage"), asyncRoute(async (req, res) => {

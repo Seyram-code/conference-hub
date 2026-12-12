@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conferences — World Vision Forum Admin</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <%- include('../partials/admin-topbar', { adminPage: 'conferences' }) %>
+
+  <main class="container admin-page">
+    <header class="admin-page-heading">
+      <div>
+        <div class="section-kicker">Events</div>
+        <h1>Conferences</h1>
+        <p>Review and manage your published and upcoming events.</p>
+      </div>
+      <a href="/admin/conferences/new" class="btn btn-primary">Post a new conference</a>
+    </header>
+
+    <section class="admin-panel conference-manager" aria-label="Conference list">
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Dates</th>
+              <th>Venue</th>
+              <th>Fee</th>
+              <th>Status</th>
+              <th>Registrations</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% conferences.forEach(function(conference) { %>
+              <tr>
+                <td><strong><%= conference.title %></strong></td>
+                <td><%= conference.startDate %> → <%= conference.endDate %></td>
+                <td><%= conference.venue %>, <%= conference.city %></td>
+                <td><%= conference.currency.toUpperCase() %> <%= conference.fee.toFixed(2) %></td>
+                <td><%= conference.registrationOpen ? 'Open' : 'Closed' %></td>
+                <td><%= registrationCount(conference.id) %></td>
+                <td>
+                  <div class="row-actions">
+                    <a class="link-btn" href="/admin/conferences/<%= conference.id %>/edit">Edit</a>
+                    <a class="link-btn" href="/conferences/<%= conference.id %>" target="_blank" rel="noopener">View</a>
+                    <form action="/admin/conferences/<%= conference.id %>/delete" method="POST" onsubmit="return confirm('Delete this conference? This cannot be undone.');">
+                      <button type="submit" class="link-btn danger">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+            <% if (conferences.length === 0) { %>
+              <tr><td colspan="7" class="admin-empty-row">No conferences yet. Post your first one.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+</body>
+</html>

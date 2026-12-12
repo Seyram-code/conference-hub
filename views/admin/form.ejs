@@ -7,11 +7,7 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <div class="admin-topbar">
-    <div class="container">
-      <a href="/admin" style="font-family: var(--font-display); font-weight: 700;">← Back to dashboard</a>
-    </div>
-  </div>
+  <%- include('../partials/admin-topbar', { adminPage: 'conferences' }) %>
 
   <div class="container" style="padding-top: 36px; padding-bottom: 80px;">
     <h1><%= conference ? 'Edit conference' : 'Post a new conference' %></h1>
