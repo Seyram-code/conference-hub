@@ -31,6 +31,9 @@ private and never commit them.
 For local development, `.env.mysql.local` is also supported and takes
 precedence for MySQL settings; it is git-ignored.
 
+On Hostinger, the built-in MySQL connection provides `DB_HOST`, `DB_PORT`,
+`DB_NAME`, `DB_USER`, and `DB_PASSWORD`; the app accepts these names as well.
+
 On first startup, the app creates its tables and imports existing conference
 and registration data from the JSON files if the corresponding tables are
 empty. The JSON files are not used for ongoing reads or writes after migration.

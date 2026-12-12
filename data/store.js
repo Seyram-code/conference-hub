@@ -10,16 +10,17 @@ let pool;
 
 function getPool() {
   if (!pool) {
-    if (!process.env.MYSQL_USER) {
-      throw new Error("MYSQL_USER is required to connect to the MySQL database.");
+    const user = process.env.MYSQL_USER || process.env.DB_USER;
+    if (!user) {
+      throw new Error("MYSQL_USER or DB_USER is required to connect to the MySQL database.");
     }
 
     pool = mysql.createPool({
-      host: process.env.MYSQL_HOST || "127.0.0.1",
-      port: Number(process.env.MYSQL_PORT) || 3306,
-      database: process.env.MYSQL_DATABASE || "conference_hub",
-      user: process.env.MYSQL_USER,
-      password: process.env.MYSQL_PASSWORD || "",
+      host: process.env.MYSQL_HOST || process.env.DB_HOST || "127.0.0.1",
+      port: Number(process.env.MYSQL_PORT || process.env.DB_PORT) || 3306,
+      database: process.env.MYSQL_DATABASE || process.env.DB_NAME || "conference_hub",
+      user,
+      password: process.env.MYSQL_PASSWORD || process.env.DB_PASSWORD || "",
       waitForConnections: true,
       connectionLimit: 10,
       dateStrings: true,
