@@ -11,11 +11,21 @@
       <input type="text" id="username" name="username" required autofocus />
 
       <label for="password">Password</label>
-      <input type="password" id="password" name="password" required />
+      <div class="password-field">
+        <input type="password" id="password" name="password" required />
+        <button
+          type="button"
+          class="password-toggle"
+          data-password-toggle
+          aria-controls="password"
+          aria-label="Show password"
+        >Show</button>
+      </div>
 
       <button type="submit" class="btn btn-primary btn-block">Log in</button>
     </form>
   </div>
 </div>
 
+<script src="/js/admin-login.js" defer></script>
 <%- include('../partials/footer') %>
