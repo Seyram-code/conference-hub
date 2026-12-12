@@ -1200,6 +1200,18 @@ textarea { min-height: 100px; resize: vertical; }
   font-size: clamp(2rem, 4vw, 2.8rem);
 }
 .admin-page-heading .btn { border-radius: 999px; }
+.admin-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 0;
+  border-radius: 999px;
+}
+.admin-back-button:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+.admin-back-button + .admin-page-heading { margin-top: 18px; }
 
 .admin-workspace-grid {
   display: grid;

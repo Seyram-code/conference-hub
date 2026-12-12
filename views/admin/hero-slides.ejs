@@ -10,6 +10,7 @@
   <%- include('../partials/admin-topbar', { adminPage: 'hero-slides' }) %>
 
   <main class="container admin-page">
+    <a href="/admin" class="btn btn-secondary admin-back-button">← Back to dashboard</a>
     <% if (message === 'hero_slide_updated') { %>
       <div class="alert alert-success">Homepage hero slide updated successfully.</div>
     <% } %>
