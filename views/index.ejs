@@ -1,158 +1,36 @@
-<%- include('partials/header', { pageTitle: "World Vision Forum Inc. — Upcoming conferences & events" }) %>
+<%- include('partials/header', { pageTitle: "World Vision Forum — Upcoming conferences & events", isHome: true }) %>
+<%- include('partials/hero-slideshow', { heroSlides }) %>
 
-<section class="hero">
-  <div class="container hero-grid">
-    <div class="hero-copy">
-      <div class="hero-eyebrow">Independent conference organiser</div>
-      <h1>Find upcoming international conferences, leadership forums, and high-impact professional events.</h1>
-      <p>World Vision Forum Inc. publishes upcoming conferences, global forums, and professional events for delegates, speakers, innovators, institutions, and mission-driven organizations looking for credible conference registration opportunities.</p>
-      <ul class="hero-points">
-        <li>Browse upcoming conferences with dates, venues, cities, ticket fees, and registration status.</li>
-        <li>Discover leadership, advocacy, innovation, policy, and global networking events in one place.</li>
-        <li>Register securely online and receive your confirmation, badge, and event details quickly.</li>
-      </ul>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#upcoming">Explore upcoming events</a>
-      </div>
-    </div>
-
-    <div class="hero-visual" aria-label="Canadian conference destination carousel">
-      <div class="destination-slider" data-destination-slider>
-        <div class="destination-slides">
-          <article class="destination-slide is-active" data-slide aria-hidden="false">
-            <img
-              src="/images/toronto.jpg"
-              alt="Toronto skyline and waterfront"
-              width="1200"
-              height="800"
-              loading="eager"
-              fetchpriority="high"
-              decoding="async"
-            />
-            <div class="destination-overlay">
-              <span class="destination-kicker">Ontario</span>
-              <h2>Toronto</h2>
-            </div>
-          </article>
-          <article class="destination-slide" data-slide aria-hidden="true">
-            <img
-              src="/images/alberta.jpg"
-              alt="Mountain landscape in Alberta"
-              width="1200"
-              height="800"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="destination-overlay">
-              <span class="destination-kicker">Rocky Mountains</span>
-              <h2>Alberta</h2>
-            </div>
-          </article>
-          <article class="destination-slide" data-slide aria-hidden="true">
-            <img
-              src="/images/vancouver.jpg"
-              alt="Vancouver skyline and mountains"
-              width="1200"
-              height="800"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="destination-overlay">
-              <span class="destination-kicker">British Columbia</span>
-              <h2>Vancouver</h2>
-            </div>
-          </article>
-          <article class="destination-slide" data-slide aria-hidden="true">
-            <img
-              src="/images/montreal.jpg"
-              alt="Historic Montréal architecture"
-              width="1200"
-              height="800"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="destination-overlay">
-              <span class="destination-kicker">Québec</span>
-              <h2>Montréal</h2>
-            </div>
-          </article>
-        </div>
-
-        <button class="slider-arrow slider-arrow-prev" type="button" data-slider-prev aria-label="Previous destination">
-          <span aria-hidden="true">&#8592;</span>
-        </button>
-        <button class="slider-arrow slider-arrow-next" type="button" data-slider-next aria-label="Next destination">
-          <span aria-hidden="true">&#8594;</span>
-        </button>
-
-        <div class="slider-footer">
-          <div class="slider-dots" role="tablist" aria-label="Choose a destination">
-            <button class="slider-dot is-active" type="button" role="tab" aria-selected="true" aria-label="Show Toronto" data-slider-dot="0"></button>
-            <button class="slider-dot" type="button" role="tab" aria-selected="false" aria-label="Show Alberta" data-slider-dot="1"></button>
-            <button class="slider-dot" type="button" role="tab" aria-selected="false" aria-label="Show Vancouver" data-slider-dot="2"></button>
-            <button class="slider-dot" type="button" role="tab" aria-selected="false" aria-label="Show Montréal" data-slider-dot="3"></button>
-          </div>
-          <span class="slider-location"><span data-slide-number>01</span> / 04</span>
-        </div>
-      </div>
-      <div class="hero-badge">
-        <strong><%= conferences.length %></strong>
-        <span>Upcoming events</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="container">
-  <section class="banner-panel">
+<div class="container home-content-container">
+  <section class="banner-panel" aria-labelledby="who-we-are-title">
     <div class="banner-copy">
-      <div class="hero-eyebrow">Who we are</div>
-      <h3>World Vision Forum Inc. connects conference attendees, speakers, partners, and institutions through globally relevant events.</h3>
-      <p>Our conference platform helps visitors discover international events, compare registration options, and access clear event information before they travel or apply.</p>
+      <p class="banner-kicker">Who we are</p>
+      <h2 id="who-we-are-title">World Vision Forum brings together leaders, communities, and institutions to shape better futures.</h2>
+      <p>Our events are designed to inform, inspire, and connect people working across development, innovation, advocacy, and social impact.</p>
     </div>
-    <div class="banner-badge">Global conversations • Thoughtful programming • Impact-oriented networking</div>
+    <aside class="banner-aside" aria-label="Our focus">
+      <p class="banner-aside-label">Our focus</p>
+      <ul class="banner-focus-list">
+        <li><span class="banner-focus-index">01</span><span>Global conversations</span></li>
+        <li><span class="banner-focus-index">02</span><span>Thoughtful programming</span></li>
+        <li><span class="banner-focus-index">03</span><span>Impact-oriented networking</span></li>
+      </ul>
+    </aside>
   </section>
 
   <div class="feature-strip">
     <div class="feature-card feature-card-image">
-      <img
-        src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=700&q=64"
-        srcset="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=460&q=60 460w, https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=700&q=64 700w, https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=960&q=66 960w"
-        sizes="(max-width: 900px) 92vw, 300px"
-        alt="Leadership conference hall"
-        width="960"
-        height="640"
-        loading="lazy"
-        decoding="async"
-      />
+      <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80" alt="Leadership conference hall" />
       <h3>Leadership & advocacy</h3>
       <p>We convene meaningful conversations around policy, governance, and sustainable social progress.</p>
     </div>
     <div class="feature-card feature-card-image">
-      <img
-        src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=700&q=64"
-        srcset="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=460&q=60 460w, https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=700&q=64 700w, https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=960&q=66 960w"
-        sizes="(max-width: 900px) 92vw, 300px"
-        alt="Business leaders at a summit"
-        width="960"
-        height="640"
-        loading="lazy"
-        decoding="async"
-      />
+      <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80" alt="Business leaders at a summit" />
       <h3>Partnerships & innovation</h3>
       <p>Our programs connect strategic decision-makers with innovators, institutions, and communities.</p>
     </div>
     <div class="feature-card feature-card-image">
-      <img
-        src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=700&q=64"
-        srcset="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=460&q=60 460w, https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=700&q=64 700w, https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=960&q=66 960w"
-        sizes="(max-width: 900px) 92vw, 300px"
-        alt="Global delegates collaborating"
-        width="960"
-        height="640"
-        loading="lazy"
-        decoding="async"
-      />
+      <img src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=900&q=80" alt="Global delegates collaborating" />
       <h3>Community & impact</h3>
       <p>We create focused, welcoming environments for knowledge-sharing, collaboration, and visible action.</p>
     </div>
@@ -162,9 +40,9 @@
     <div class="section-kicker">About us</div>
     <div class="about-layout">
       <div class="about-copy">
-        <h2>We organize conferences that are easy to discover, understand, and join.</h2>
-        <p>World Vision Forum Inc. is an independent conference organization focused on international conferences, delegate engagement, speaker participation, and practical event access for attendees searching online.</p>
-        <p>From city-based summits to global forums, each event page is built to give visitors the details they need: conference dates, venue information, registration steps, pricing, and attendance guidance.</p>
+        <h2>We convene people shaping a better future.</h2>
+        <p>World Vision Forum is an independent conference organisation creating curated spaces where leaders, innovators, advocates, and communities can learn from one another and move from discussion to action.</p>
+        <p>From city-based summits to international gatherings, every event is designed around relevance, substance, and connection—bringing the right people together in carefully considered environments.</p>
       </div>
       <div class="about-points">
         <div class="about-point">
@@ -185,27 +63,27 @@
 
   <section class="why-section" id="why-attend">
     <div class="section-kicker">Why attend</div>
-    <h2>Designed for conference learning, networking, and professional visibility.</h2>
+    <h2>Designed for learning, connection, and real momentum.</h2>
     <div class="why-grid">
       <article class="why-card">
         <span class="why-icon">01</span>
         <h3>Insightful conversations</h3>
-        <p>Hear from experts, stakeholders, and practitioners leading conversations in policy, innovation, advocacy, and social impact.</p>
+        <p>Hear from experts, stakeholders, and practitioners working on the issues that matter most.</p>
       </article>
       <article class="why-card">
         <span class="why-icon">02</span>
         <h3>Purposeful networking</h3>
-        <p>Meet peers, partners, funders, delegates, and decision-makers in a focused conference environment.</p>
+        <p>Meet peers, partners, and decision-makers in a focused and welcoming environment.</p>
       </article>
       <article class="why-card">
         <span class="why-icon">03</span>
         <h3>Actionable learning</h3>
-        <p>Leave with practical takeaways, event insights, and stronger pathways for collaboration after each session.</p>
+        <p>Leave with new ideas, practical takeaways, and stronger pathways for collaboration.</p>
       </article>
       <article class="why-card">
         <span class="why-icon">04</span>
         <h3>Global perspective</h3>
-        <p>Engage with international speakers, regional expertise, and diverse attendee communities from around the world.</p>
+        <p>Engage with diverse voices and regional expertise from around the world.</p>
       </article>
     </div>
   </section>
@@ -215,7 +93,6 @@
       <h2>Upcoming conferences</h2>
       <span class="board-count"><%= conferences.length %> featured events</span>
     </div>
-    <p class="board-intro">Explore upcoming World Vision Forum Inc. conferences with full event details, conference registration status, attendee fees, venue information, and travel-ready planning support.</p>
 
     <% if (conferences.length === 0) { %>
       <div class="empty-state">
@@ -233,24 +110,11 @@
           <div class="rule"></div>
           <div class="agenda-card">
             <% if (c.imageUrl) { %>
-              <img
-                class="agenda-thumbnail"
-                src="<%= c.imageThumbUrl || c.imageUrl %>"
-                alt="<%= c.title %> preview"
-                loading="lazy"
-                decoding="async"
-                width="800"
-                height="600"
-              />
+              <img class="agenda-thumbnail" src="<%= c.imageUrl %>" alt="<%= c.title %> preview" />
             <% } %>
             <div class="agenda-text-wrap">
-              <span class="event-badge">Featured</span>
               <h3 class="agenda-title"><%= c.title %></h3>
               <div class="agenda-meta"><%= c.venue %>, <%= c.city %>, <%= c.country %></div>
-              <div class="countdown-line" data-countdown-target="<%= c.startDate %>">Starts in --</div>
-              <% if (c.registrationDeadline) { %>
-                <div class="deadline-line">Registration deadline: <%= new Date(c.registrationDeadline + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></div>
-              <% } %>
               <div class="topic-tags">
                 <% c.topics.forEach(function(t) { %>
                   <span class="tag"><%= t %></span>
@@ -268,122 +132,33 @@
       <% }) %>
     <% } %>
   </div>
+
+  <section class="faq-section" id="faq">
+    <div class="section-kicker">FAQ</div>
+    <h2>Frequently asked questions</h2>
+    <div class="faq-list">
+      <details>
+        <summary>How do I register for a conference?</summary>
+        <p>Choose an upcoming conference, open its details page, complete the registration form, and continue to secure Stripe Checkout.</p>
+      </details>
+      <details>
+        <summary>Can I attend from outside the host country?</summary>
+        <p>Yes. International delegates are welcome, subject to the event's entry requirements and travel or visa arrangements.</p>
+      </details>
+      <details>
+        <summary>How will I receive confirmation?</summary>
+        <p>After successful payment, a confirmation page is shown and any configured confirmation email is sent to the attendee.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="contact-section" id="contact">
+    <div>
+      <div class="section-kicker">Contact us</div>
+      <h2>Start a conversation with our team.</h2>
+    </div>
+    <a class="btn btn-primary" href="mailto:info@worldvisionforum.org">info@worldvisionforum.org</a>
+  </section>
 </div>
 
-<script>
-  (function () {
-    function formatCountdown(targetDate) {
-      var now = new Date();
-      var diff = targetDate.getTime() - now.getTime();
-      if (diff <= 0) return "Conference has started";
-      var totalSeconds = Math.floor(diff / 1000);
-      var days = Math.floor(totalSeconds / 86400);
-      var hours = Math.floor((totalSeconds % 86400) / 3600);
-      var minutes = Math.floor((totalSeconds % 3600) / 60);
-      var seconds = totalSeconds % 60;
-      return "Starts in " + days + "d " + hours + "h " + minutes + "m " + seconds + "s";
-    }
-
-    var nodes = document.querySelectorAll("[data-countdown-target]");
-    if (!nodes.length) return;
-
-    function tick() {
-      nodes.forEach(function (node) {
-        var dateStr = node.getAttribute("data-countdown-target");
-        if (!dateStr) return;
-        var targetDate = new Date(dateStr + "T00:00:00");
-        if (Number.isNaN(targetDate.getTime())) return;
-        node.textContent = formatCountdown(targetDate);
-      });
-    }
-
-    tick();
-    setInterval(tick, 1000);
-  })();
-</script>
-
-<script>
-  (function () {
-    var slider = document.querySelector("[data-destination-slider]");
-    if (!slider) return;
-
-    var slides = Array.prototype.slice.call(slider.querySelectorAll("[data-slide]"));
-    var dots = Array.prototype.slice.call(slider.querySelectorAll("[data-slider-dot]"));
-    var number = slider.querySelector("[data-slide-number]");
-    var current = 0;
-    var timer = null;
-    var touchStartX = 0;
-
-    function showSlide(index) {
-      current = (index + slides.length) % slides.length;
-
-      slides.forEach(function (slide, slideIndex) {
-        var active = slideIndex === current;
-        slide.classList.toggle("is-active", active);
-        slide.setAttribute("aria-hidden", active ? "false" : "true");
-      });
-
-      dots.forEach(function (dot, dotIndex) {
-        var active = dotIndex === current;
-        dot.classList.toggle("is-active", active);
-        dot.setAttribute("aria-selected", active ? "true" : "false");
-      });
-
-      if (number) number.textContent = String(current + 1).padStart(2, "0");
-    }
-
-    function stopTimer() {
-      if (timer) window.clearInterval(timer);
-      timer = null;
-    }
-
-    function startTimer() {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      stopTimer();
-      timer = window.setInterval(function () { showSlide(current + 1); }, 5200);
-    }
-
-    slider.querySelector("[data-slider-prev]").addEventListener("click", function () {
-      showSlide(current - 1);
-      startTimer();
-    });
-
-    slider.querySelector("[data-slider-next]").addEventListener("click", function () {
-      showSlide(current + 1);
-      startTimer();
-    });
-
-    dots.forEach(function (dot) {
-      dot.addEventListener("click", function () {
-        showSlide(Number(dot.getAttribute("data-slider-dot")));
-        startTimer();
-      });
-    });
-
-    slider.addEventListener("mouseenter", stopTimer);
-    slider.addEventListener("mouseleave", startTimer);
-    slider.addEventListener("focusin", stopTimer);
-    slider.addEventListener("focusout", startTimer);
-
-    slider.addEventListener("touchstart", function (event) {
-      touchStartX = event.changedTouches[0].clientX;
-    }, { passive: true });
-
-    slider.addEventListener("touchend", function (event) {
-      var distance = event.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(distance) < 45) return;
-      showSlide(current + (distance < 0 ? 1 : -1));
-      startTimer();
-    }, { passive: true });
-
-    slider.addEventListener("keydown", function (event) {
-      if (event.key === "ArrowLeft") showSlide(current - 1);
-      if (event.key === "ArrowRight") showSlide(current + 1);
-    });
-
-    showSlide(0);
-    startTimer();
-  })();
-</script>
-
-<%- include('partials/footer') %>
+<%- include('partials/footer', { isHome: true }) %>

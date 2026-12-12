@@ -1,7 +1,9 @@
   <footer class="site-footer">
-    <div class="container">
-      &copy; <%= new Date().getFullYear() %> World Vision Forum Inc.. Built for visionary organisers.
+    <div class="container<%= typeof isHome !== 'undefined' && isHome ? ' home-content-container' : '' %>">
+      &copy; <%= new Date().getFullYear() %> World Vision Forum. Built for visionary organisers.
     </div>
   </footer>
+<script src="/js/site-nav.js" defer></script>
+<script src="/js/hero-slideshow.js" defer></script>
 </body>
 </html>

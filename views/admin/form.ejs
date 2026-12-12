@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title><%= conference ? 'Edit conference' : 'New conference' %> — World Vision Forum Inc.</title>
-  <meta name="robots" content="noindex,nofollow" />
+  <title><%= conference ? 'Edit conference' : 'New conference' %> — World Vision Forum</title>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -16,10 +15,6 @@
 
   <div class="container" style="padding-top: 36px; padding-bottom: 80px;">
     <h1><%= conference ? 'Edit conference' : 'Post a new conference' %></h1>
-
-    <% if (typeof error !== 'undefined' && error) { %>
-      <div class="alert alert-error" style="max-width: 640px;"><%= error %></div>
-    <% } %>
 
     <div class="form-card" style="max-width: 640px;">
       <form method="POST" enctype="multipart/form-data" action="<%= conference ? '/admin/conferences/' + conference.id : '/admin/conferences' %>">
@@ -86,10 +81,6 @@
         <label for="capacity">Capacity (optional)</label>
         <input type="number" min="0" id="capacity" name="capacity" value="<%= conference && conference.capacity ? conference.capacity : '' %>" />
 
-        <label for="registrationDeadline">Registration deadline (optional)</label>
-        <input type="date" id="registrationDeadline" name="registrationDeadline" value="<%= conference && conference.registrationDeadline ? conference.registrationDeadline : '' %>" />
-        <p style="margin-top: 0.25rem; color: var(--slate); font-size: 0.9rem;">After this date, registration closes automatically even if "Registration is open" is checked.</p>
-
         <label for="conferenceImage">Conference image</label>
         <% if (conference && conference.imageUrl) { %>
           <div class="current-image-preview">
@@ -113,41 +104,5 @@
       </form>
     </div>
   </div>
-
-  <script>
-    (function () {
-      var startInput = document.getElementById("startDate");
-      var endInput = document.getElementById("endDate");
-      var deadlineInput = document.getElementById("registrationDeadline");
-      if (!startInput || !endInput || !deadlineInput) return;
-
-      function syncDateConstraints() {
-        var start = startInput.value;
-        if (start) {
-          endInput.min = start;
-          deadlineInput.max = start;
-        } else {
-          endInput.removeAttribute("min");
-          deadlineInput.removeAttribute("max");
-        }
-
-        endInput.setCustomValidity("");
-        deadlineInput.setCustomValidity("");
-
-        if (start && endInput.value && endInput.value < start) {
-          endInput.setCustomValidity("End date cannot be before start date.");
-        }
-
-        if (start && deadlineInput.value && deadlineInput.value > start) {
-          deadlineInput.setCustomValidity("Registration deadline cannot be after start date.");
-        }
-      }
-
-      startInput.addEventListener("change", syncDateConstraints);
-      endInput.addEventListener("change", syncDateConstraints);
-      deadlineInput.addEventListener("change", syncDateConstraints);
-      syncDateConstraints();
-    })();
-  </script>
 
   <%- include('../partials/footer') %>

@@ -1,11 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 800" role="img" aria-label="World Vision Forum Inc. logo">
-  <rect width="820" height="800" fill="#ffffff" />
-  <polygon points="142,138 235,138 415,520 354,606" fill="#2505ad" />
-  <polygon points="241,138 336,138 487,468 416,520" fill="#1a99b3" />
-  <polygon points="526,138 605,138 507,336 439,336" fill="#2505ad" />
-  <polygon points="541,296 618,296 492,564 431,454" fill="#1a99b3" />
-  <g fill="#2f3238" font-family="Poppins, Montserrat, Arial, sans-serif" font-weight="800" text-anchor="middle">
-    <text x="410" y="678" font-size="108">World Vision</text>
-    <text x="410" y="794" font-size="108">Forum Inc.</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="favgrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#052c8b" />
+      <stop offset="100%" stop-color="#0da1b0" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="#fff" />
+  <path d="M26 10L16 28H26L32 18L38 28H48L34 10H26Z" fill="url(#favgrad)" />
 </svg>

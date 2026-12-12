@@ -1,4 +1,4 @@
-<%- include('partials/header', { pageTitle: "Registration confirmed — World Vision Forum Inc." }) %>
+<%- include('partials/header', { pageTitle: "Registration confirmed — World Vision Forum" }) %>
 
 <div class="container" style="max-width: 560px; padding-top: 60px; padding-bottom: 80px;">
   <div class="hero-eyebrow">Confirmed</div>
@@ -10,34 +10,7 @@
       Your payment was received. A receipt has been sent to your email.
     <% } %>
   </p>
-  <div style="margin-top: 14px; padding: 12px 14px; border: 1px solid rgba(31, 111, 99, 0.2); border-radius: 10px; background: rgba(31, 111, 99, 0.05); color: var(--slate);">
-    <strong>Confirmation email status:</strong>
-    <% if (emailStatus === 'sent') { %>
-      <span style="margin-left: 6px; color: #1f6f63;">Sent</span>
-    <% } else if (emailStatus === 'failed') { %>
-      <span style="margin-left: 6px; color: #b42318;">Failed</span>
-      <% if (emailError) { %>
-        <div style="margin-top:6px; font-size: 0.9rem; color:#b42318;"><%= emailError %></div>
-      <% } %>
-    <% } else { %>
-      <span style="margin-left: 6px; color: #a4831c;">Pending</span>
-    <% } %>
-  </div>
-  <% if (shouldAutoRefresh) { %>
-  <script>
-    setTimeout(function () {
-      window.location.reload();
-    }, 5000);
-  </script>
-  <% } %>
-  <% if (badgeUrl) { %>
-  <div style="margin-top: 20px;">
-    <a href="<%= badgeUrl %>" class="btn btn-primary" target="_blank">View &amp; Print Registration Badge</a>
-  </div>
-  <% } %>
-  <div style="margin-top: 12px;">
-    <a href="/" class="btn btn-secondary">Back to all conferences</a>
-  </div>
+  <a href="/" class="btn btn-secondary">Back to all conferences</a>
 </div>
 
 <%- include('partials/footer') %>

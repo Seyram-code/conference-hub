@@ -1,4 +1,4 @@
-<%- include('partials/header', { pageTitle: conference.title + " — World Vision Forum Inc." }) %>
+<%- include('partials/header', { pageTitle: conference.title + " — World Vision Forum" }) %>
 
 <% const start = new Date(conference.startDate + 'T00:00:00'); %>
 <% const end = new Date(conference.endDate + 'T00:00:00'); %>
@@ -14,38 +14,15 @@
 
   <div class="detail-grid">
     <div>
-      <p><strong><%= conference.title %></strong> is a World Vision Forum Inc. conference taking place in <strong><%= conference.city %>, <%= conference.country %></strong> from <strong><%= start.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></strong> to <strong><%= end.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></strong>. This event page provides conference registration details, ticket options, venue information, and attendee guidance for delegates and speakers.</p>
-
-      <div class="info-card" style="margin-top: 18px;">
-        <h3 style="margin-bottom: 10px;">Conference overview</h3>
-        <p style="margin: 0; color: var(--slate);"><%= conference.description %></p>
-      </div>
+      <p><%= conference.description %></p>
 
       <div class="info-card" style="margin-top: 28px;">
         <div class="info-row"><span class="label">Dates</span><span><%= start.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %> – <%= end.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></span></div>
         <div class="info-row"><span class="label">Venue</span><span><%= conference.venue %></span></div>
         <div class="info-row"><span class="label">Location</span><span><%= conference.city %>, <%= conference.country %></span></div>
-        <% if (conference.registrationDeadline) { %>
-        <div class="info-row"><span class="label">Registration deadline</span><span><%= new Date(conference.registrationDeadline + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></span></div>
-        <% } %>
         <% if (conference.capacity) { %>
         <div class="info-row"><span class="label">Capacity</span><span><%= conference.capacity %> attendees</span></div>
         <% } %>
-      </div>
-
-      <div class="info-card" style="margin-top: 18px;">
-        <h3 style="margin-bottom: 8px;">Conference countdown</h3>
-        <p class="countdown-line" data-countdown-target="<%= conference.startDate %>" style="margin: 0;">Starts in --</p>
-      </div>
-
-      <div class="info-card" style="margin-top: 18px;">
-        <h3 style="margin-bottom: 10px;">Who should attend</h3>
-        <p style="margin: 0; color: var(--slate);">This conference is suited to attendees interested in <%= conference.topics.join(', ') %>, as well as professionals, delegates, speakers, institutions, and partners looking for relevant networking and event participation opportunities.</p>
-      </div>
-
-      <div class="info-card" style="margin-top: 18px; background: rgba(31, 111, 99, 0.05); border-color: rgba(31, 111, 99, 0.2);">
-        <h3 style="margin-bottom: 8px;">Invitation letter notice</h3>
-        <p style="margin: 0; color: var(--slate);">Your invitation letter will be sent to your email within 48 hours after successful registration and confirmed payment. Conference registration also includes accomodation (Hotel), breakfast, and a one day tour.</p>
       </div>
     </div>
 
@@ -55,8 +32,6 @@
 
       <% if (error === 'closed') { %>
         <div class="alert alert-error">Registration for this conference is currently closed.</div>
-      <% } else if (error === 'deadline') { %>
-        <div class="alert alert-error">Registration deadline has passed for this conference.</div>
       <% } else if (error === 'missing_details') { %>
         <div class="alert alert-error">Please enter your name and email to register.</div>
       <% } else if (error === 'payment_failed') { %>
@@ -100,13 +75,6 @@
           <input type="email" id="email" name="email" required />
 
           <button type="submit" class="btn btn-primary btn-block">Register &amp; pay with Stripe</button>
-          <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px; color:var(--slate); font-size:0.9rem; flex-wrap:wrap;">
-            <span style="font-weight:600;">Accepted cards</span>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <img src="/images/visa.svg" alt="Visa" style="height:28px; width:auto;" />
-              <img src="/images/mastercard.svg" alt="Mastercard" style="height:28px; width:auto;" />
-            </div>
-          </div>
         </form>
       <% } else { %>
         <button class="btn btn-secondary btn-block" disabled>Registration closed</button>
@@ -114,33 +82,5 @@
     </div>
   </div>
 </div>
-
-<script>
-  (function () {
-    var node = document.querySelector("[data-countdown-target]");
-    if (!node) return;
-
-    function tick() {
-      var target = node.getAttribute("data-countdown-target");
-      if (!target) return;
-      var targetDate = new Date(target + "T00:00:00");
-      if (Number.isNaN(targetDate.getTime())) return;
-      var diff = targetDate.getTime() - Date.now();
-      if (diff <= 0) {
-        node.textContent = "Conference has started";
-        return;
-      }
-      var totalSeconds = Math.floor(diff / 1000);
-      var days = Math.floor(totalSeconds / 86400);
-      var hours = Math.floor((totalSeconds % 86400) / 3600);
-      var minutes = Math.floor((totalSeconds % 3600) / 60);
-      var seconds = totalSeconds % 60;
-      node.textContent = "Starts in " + days + "d " + hours + "h " + minutes + "m " + seconds + "s";
-    }
-
-    tick();
-    setInterval(tick, 1000);
-  })();
-</script>
 
 <%- include('partials/footer') %>

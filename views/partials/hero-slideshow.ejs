@@ -1,0 +1,81 @@
+<% const initialSlide = heroSlides[0] || null; %>
+<section class="home-hero" id="top" aria-labelledby="home-hero-title">
+  <div
+    class="home-hero-backdrop"
+    data-hero-slideshow
+    data-slides="<%= JSON.stringify(heroSlides) %>"
+  >
+    <% if (initialSlide) { %>
+      <div
+        class="home-hero-frame is-active"
+        data-hero-frame
+        aria-hidden="false"
+        style="--desktop-focal-point: <%= initialSlide.desktopFocalPoint %>; --mobile-focal-point: <%= initialSlide.mobileFocalPoint %>;"
+      >
+        <img
+          src="<%= initialSlide.imagePath %>"
+          alt="<%= initialSlide.altText %>"
+          fetchpriority="high"
+          loading="eager"
+          decoding="async"
+        />
+      </div>
+    <% } %>
+    <div class="home-hero-frame" data-hero-frame aria-hidden="true" inert></div>
+  </div>
+  <div class="home-hero-overlay" aria-hidden="true"></div>
+
+  <div class="container home-hero-content">
+    <div class="home-hero-copy">
+      <p class="home-hero-eyebrow">Connect. Collaborate. Create change.</p>
+      <h1 id="home-hero-title">
+        <span>Global ideas.</span>
+        <span>Meaningful connections.</span>
+        <span class="home-hero-accent">Lasting impact.</span>
+      </h1>
+      <p class="home-hero-description">
+        Bringing policymakers, innovators and community leaders together to turn conversations into action.
+      </p>
+      <div class="home-hero-actions">
+        <a class="btn home-hero-primary" href="/#upcoming">
+          Explore conferences <span aria-hidden="true">↗</span>
+        </a>
+        <a class="btn home-hero-secondary" href="/#contact">Become a partner</a>
+      </div>
+    </div>
+  </div>
+
+  <% if (initialSlide) { %>
+    <div class="home-hero-location">
+      <span class="home-hero-location-mark" aria-hidden="true"></span>
+      <span data-hero-caption><%= initialSlide.locationCaption %></span>
+    </div>
+  <% } %>
+
+  <% if (heroSlides.length > 1) { %>
+    <div class="home-hero-controls" role="group" aria-label="Hero slideshow controls">
+      <button type="button" class="home-hero-control" data-hero-previous aria-label="Show previous background image">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+      </button>
+      <div class="home-hero-indicators" role="group" aria-label="Choose a background image">
+        <% heroSlides.forEach(function(slide, index) { %>
+          <button
+            type="button"
+            class="home-hero-indicator<%= index === 0 ? ' is-active' : '' %>"
+            data-hero-indicator="<%= index %>"
+            aria-label="Show slide <%= index + 1 %>: <%= slide.locationCaption %>"
+            aria-current="<%= index === 0 ? 'true' : 'false' %>"
+          ></button>
+        <% }) %>
+      </div>
+      <button type="button" class="home-hero-control" data-hero-next aria-label="Show next background image">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+      </button>
+      <span class="home-hero-controls-divider" aria-hidden="true"></span>
+      <button type="button" class="home-hero-control home-hero-toggle" data-hero-toggle aria-label="Pause slideshow">
+        <svg data-hero-pause-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z" /></svg>
+        <svg data-hero-play-icon viewBox="0 0 24 24" aria-hidden="true" hidden><path d="m8 5 12 7-12 7z" /></svg>
+      </button>
+    </div>
+  <% } %>
+</section>

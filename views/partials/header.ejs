@@ -3,55 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'World Vision Forum Inc.' %></title>
-  <meta name="description" content="<%= typeof pageDescription !== 'undefined' ? pageDescription : 'World Vision Forum Inc. hosts global conferences, registrations, FAQs, and contact information.' %>" />
-  <meta name="robots" content="<%= typeof pageRobots !== 'undefined' ? pageRobots : 'index,follow' %>" />
-  <% if (typeof pageCanonical !== 'undefined') { %>
-    <link rel="canonical" href="<%= pageCanonical %>" />
-  <% } %>
-  <meta property="og:type" content="<%= typeof pageType !== 'undefined' ? pageType : 'website' %>" />
-  <meta property="og:title" content="<%= typeof pageTitle !== 'undefined' ? pageTitle : 'World Vision Forum Inc.' %>" />
-  <meta property="og:description" content="<%= typeof pageDescription !== 'undefined' ? pageDescription : 'World Vision Forum Inc. hosts global conferences, registrations, FAQs, and contact information.' %>" />
-  <% if (typeof pageCanonical !== 'undefined') { %>
-    <meta property="og:url" content="<%= pageCanonical %>" />
-  <% } %>
-  <% if (typeof pageImage !== 'undefined') { %>
-    <meta property="og:image" content="<%= pageImage %>" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="<%= pageImage %>" />
-  <% } else { %>
-    <meta name="twitter:card" content="summary" />
-  <% } %>
-  <meta name="twitter:title" content="<%= typeof pageTitle !== 'undefined' ? pageTitle : 'World Vision Forum Inc.' %>" />
-  <meta name="twitter:description" content="<%= typeof pageDescription !== 'undefined' ? pageDescription : 'World Vision Forum Inc. hosts global conferences, registrations, FAQs, and contact information.' %>" />
-  <meta name="application-name" content="World Vision Forum Inc." />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
-  <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-  <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
-  <link rel="dns-prefetch" href="https://images.unsplash.com" />
+  <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'World Vision Forum' %></title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/css/style.css" />
-  <% if (typeof structuredData !== 'undefined') { %>
-    <script type="application/ld+json"><%- JSON.stringify(structuredData) %></script>
-  <% } %>
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header<%= typeof isHome !== 'undefined' && isHome ? ' site-header-home' : '' %>">
     <div class="container site-header-inner">
       <a class="brand" href="/">
-        <img class="site-logo" src="/logo.svg" alt="World Vision Forum Inc. logo" />
+        <img class="site-logo" src="/logo.svg" alt="World Vision Forum logo" />
         <div class="brand-text">
           <span>World Vision</span>
           <strong>Forum</strong>
         </div>
       </a>
-      <nav>
-        <a href="/conferences">Conferences</a>
-        <a href="/faq">FAQ</a>
+      <button
+        class="site-menu-toggle"
+        type="button"
+        aria-label="Open navigation menu"
+        aria-controls="site-navigation"
+        aria-expanded="false"
+      >
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+      </button>
+      <nav id="site-navigation" class="site-navigation" aria-label="Main navigation">
+        <a href="/#upcoming">Conferences</a>
         <a href="/#about">About Us</a>
-        <a href="/contact">Contact Us</a>
-        <a href="/admin">Admin</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/#contact">Contact</a>
+        <a class="site-nav-partner" href="/#contact">Partner with us</a>
       </nav>
     </div>
   </header>

@@ -1,23 +1,22 @@
+const path = require("path");
+
 require("dotenv").config();
+require("dotenv").config({
+  path: path.join(__dirname, ".env.mysql.local"),
+  override: true,
+});
 const express = require("express");
 const session = require("express-session");
 const Stripe = require("stripe");
-const path = require("path");
+const nodemailer = require("nodemailer");
 
 const store = require("./data/store");
 const publicRoutes = require("./routes/public");
 const adminRoutes = require("./routes/admin");
-const { sendConfirmationEmail, sendContactEmail, sendAdminNotificationEmail } = require("./lib/email");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const isProduction = process.env.NODE_ENV === "production";
-const baseUrl = isProduction
-  ? process.env.BASE_URL || `http://localhost:${PORT}`
-  : process.env.BASE_URL_LOCAL || `http://localhost:${PORT}`;
-
-// Required behind reverse proxies so secure session cookies are issued correctly.
-app.set("trust proxy", 1);
+const baseUrl = process.env.BASE_URL || `http://localhost:${PORT}`;
 
 let stripe = null;
 if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("xxxx")) {
@@ -26,6 +25,76 @@ if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("xx
 
 function getStripeOptions() {
   return process.env.STRIPE_ACCOUNT_ID ? { stripeAccount: process.env.STRIPE_ACCOUNT_ID } : undefined;
+}
+
+function createEmailTransport() {
+  if (process.env.EMAIL_SERVICE) {
+    return nodemailer.createTransport({
+      service: process.env.EMAIL_SERVICE,
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    });
+  }
+
+  if (process.env.EMAIL_HOST) {
+    return nodemailer.createTransport({
+      host: process.env.EMAIL_HOST,
+      port: parseInt(process.env.EMAIL_PORT, 10) || 587,
+      secure: process.env.EMAIL_SECURE === "true",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    });
+  }
+
+  return null;
+}
+
+function getEmailFrom() {
+  const fromAddress = process.env.EMAIL_FROM || "info@worldvisionforum.org";
+  return `World Vision Forum <${fromAddress}>`;
+}
+
+async function sendConfirmationEmail(registration) {
+  const transport = createEmailTransport();
+  if (!transport) {
+    console.warn(
+      "⚠️ Email transport is not configured. Set EMAIL_SERVICE or EMAIL_HOST / EMAIL_USER / EMAIL_PASS in .env to enable registration confirmation emails."
+    );
+    return;
+  }
+
+  const message = {
+    from: getEmailFrom(),
+    to: registration.attendeeEmail,
+    subject: `Your registration for ${registration.conferenceTitle}`,
+    text: `Hello ${registration.attendeeName},\n\n` +
+      `Thank you for registering for ${registration.conferenceTitle}. Your ${registration.ticketType} ticket has been confirmed.\n\n` +
+      `Event: ${registration.conferenceTitle}\n` +
+      `Venue: ${registration.venue || "TBA"}\n` +
+      `Dates: ${registration.startDate || "TBA"} to ${registration.endDate || "TBA"}\n` +
+      `Amount paid: ${registration.currency.toUpperCase()} ${registration.amountPaid.toFixed(2)}\n\n` +
+      `A payment receipt will also be sent to this email address by Stripe.\n\n` +
+      `If you have any questions, contact us at ${getEmailFrom()}.\n\n` +
+      `Best regards,\nWorld Vision Forum`,
+    html: `<p>Hello ${registration.attendeeName},</p>
+      <p>Thank you for registering for <strong>${registration.conferenceTitle}</strong>. Your <strong>${registration.ticketType}</strong> ticket has been confirmed.</p>
+      <p><strong>Event details</strong><br />${registration.conferenceTitle}<br />${registration.venue || "Venue to be confirmed"}<br />${registration.city ? `${registration.city}, ${registration.country}` : "Location to be confirmed"}<br />${registration.startDate || "Start date to be confirmed"} – ${registration.endDate || "End date to be confirmed"}</p>
+      <p><strong>Amount paid:</strong> ${registration.currency.toUpperCase()} ${registration.amountPaid.toFixed(2)}</p>
+      <p>A payment receipt will also be sent to this email address by Stripe.</p>
+      <p>If you have any questions, contact us at <a href="mailto:${getEmailFrom()}">${getEmailFrom()}</a>.</p>
+      <p>Best regards,<br />World Vision Forum</p>`,
+  };
+
+  try {
+    await transport.sendMail(message);
+    console.log(`Confirmation email sent to ${registration.attendeeEmail}`);
+  } catch (err) {
+    console.error("Failed to send confirmation email:", err.message);
+  }
 }
 
 app.set("view engine", "ejs");
@@ -38,8 +107,7 @@ app.post(
   express.raw({ type: "application/json" }),
   async (req, res) => {
     if (!stripe) {
-      console.error("Stripe is not configured; webhook ignored.");
-      return res.status(500).send("Stripe not configured");
+      return res.status(503).json({ error: "Stripe is not configured" });
     }
 
     const sig = req.headers["stripe-signature"];
@@ -56,128 +124,47 @@ app.post(
       return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
-    try {
-      if (event.type === "checkout.session.completed") {
-        const checkoutSession = event.data.object;
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object;
+      const registration = {
+        conferenceId: session.metadata.conferenceId,
+        conferenceTitle: session.metadata.conferenceTitle,
+        attendeeName: session.metadata.attendeeName,
+        attendeeEmail: session.metadata.attendeeEmail,
+        ticketType: session.metadata.ticketType,
+        ticketFee: parseFloat(session.metadata.ticketFee) || 0,
+        amountPaid: session.amount_total / 100,
+        currency: session.currency,
+        venue: session.metadata.venue || "",
+        city: session.metadata.city || "",
+        country: session.metadata.country || "",
+        startDate: session.metadata.startDate || "",
+        endDate: session.metadata.endDate || "",
+        stripeSessionId: session.id,
+        paidAt: new Date().toISOString(),
+      };
 
-        if (checkoutSession.payment_status !== "paid") {
-          return res.json({ received: true });
-        }
-
-        const existing = store.getAllRegistrations().find(
-          (r) => r.stripeSessionId === checkoutSession.id
-        );
-
-        const registration = {
-          conferenceId: checkoutSession.metadata.conferenceId,
-          conferenceTitle: checkoutSession.metadata.conferenceTitle,
-          attendeeName: checkoutSession.metadata.attendeeName,
-          attendeeEmail: checkoutSession.metadata.attendeeEmail,
-          ticketType: checkoutSession.metadata.ticketType,
-          ticketFee: parseFloat(checkoutSession.metadata.ticketFee) || 0,
-          amountPaid: checkoutSession.amount_total / 100,
-          currency: checkoutSession.currency,
-          venue: checkoutSession.metadata.venue || "",
-          city: checkoutSession.metadata.city || "",
-          country: checkoutSession.metadata.attendeeCountry || checkoutSession.metadata.country || "",
-          attendeeCountry: checkoutSession.metadata.attendeeCountry || "",
-          attendeeDob: checkoutSession.metadata.attendeeDob || "",
-          passportNumber: checkoutSession.metadata.passportNumber || "",
-          passportExpiry: checkoutSession.metadata.passportExpiry || "",
-          phoneNumber: checkoutSession.metadata.phoneNumber || "",
-          attendeeAddress: checkoutSession.metadata.attendeeAddress || "",
-          startDate: checkoutSession.metadata.startDate || "",
-          endDate: checkoutSession.metadata.endDate || "",
-          stripeSessionId: checkoutSession.id,
-          paidAt: new Date().toISOString(),
-        };
-
-        const savedRegistration = store.saveRegistration(registration);
-        console.log(
-          `Registration recorded: ${checkoutSession.metadata.attendeeEmail} -> ${checkoutSession.metadata.conferenceTitle}`
-        );
-
-        if (!existing || !existing.emailSent) {
-          store.saveRegistration({
-            stripeSessionId: checkoutSession.id,
-            emailStatus: "pending",
-          });
-
-          let applicantSent = false;
-          let adminSent = false;
-          let emailError = null;
-
-          try {
-            await sendConfirmationEmail(savedRegistration);
-            applicantSent = true;
-          } catch (err) {
-            console.error("Failed to send applicant confirmation email:", err.message);
-            emailError = `Applicant email failed: ${err.message}`;
-          }
-
-          try {
-            await sendAdminNotificationEmail(savedRegistration);
-            adminSent = true;
-          } catch (err) {
-            console.error("Failed to send admin notification email:", err.message);
-            emailError = emailError
-              ? `${emailError}; Admin email failed: ${err.message}`
-              : `Admin email failed: ${err.message}`;
-          }
-
-          store.saveRegistration({
-            stripeSessionId: checkoutSession.id,
-            emailSent: applicantSent && adminSent,
-            emailStatus: applicantSent && adminSent ? "sent" : "failed",
-            emailSentAt: applicantSent && adminSent ? new Date().toISOString() : null,
-            emailError: emailError,
-          });
-        }
+      try {
+        await store.addRegistration(registration);
+      } catch (err) {
+        console.error("Failed to record Stripe registration:", err.message);
+        return res.status(500).json({ error: "Could not record registration" });
       }
+      console.log(
+        `Registration recorded: ${session.metadata.attendeeEmail} -> ${session.metadata.conferenceTitle}`
+      );
 
-      res.json({ received: true });
-    } catch (err) {
-      console.error("Webhook processing error:", err);
-      res.status(200).json({ received: true, error: err.message });
+      await sendConfirmationEmail(registration);
     }
+
+    res.json({ received: true });
   }
 );
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
-
-app.use((req, res, next) => {
-  const acceptsHtml = req.method === "GET" && (req.headers.accept || "").includes("text/html");
-
-  if (acceptsHtml) {
-    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-    res.set("Pragma", "no-cache");
-    res.set("Expires", "0");
-    res.set("Surrogate-Control", "no-store");
-  }
-
-  next();
-});
-
-app.post("/contact", async (req, res) => {
-  const name = (req.body.name || "").trim();
-  const email = (req.body.email || "").trim();
-  const subject = (req.body.subject || "").trim();
-  const message = (req.body.message || "").trim();
-
-  if (!name || !email || !subject || !message) {
-    return res.status(400).render("contact", { error: "Please complete all fields before sending your message." });
-  }
-
-  try {
-    await sendContactEmail({ name, email, subject, message });
-    res.render("contact", { success: true });
-  } catch (err) {
-    console.error("Failed to send contact message:", err.message);
-    res.status(500).render("contact", { error: "We could not send your message right now. Please try again later." });
-  }
-});
+app.use("/images", express.static(path.join(__dirname, "images")));
 
 app.use(
   session({
@@ -186,9 +173,7 @@ app.use(
     saveUninitialized: false,
     cookie: {
       maxAge: 1000 * 60 * 60 * 8, // 8 hours
-      secure: process.env.NODE_ENV === "production" ? "auto" : false,
-      sameSite: "lax",
-      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
     },
   })
 );
@@ -196,19 +181,34 @@ app.use(
 app.use("/", publicRoutes);
 app.use("/admin", adminRoutes);
 
+app.use((err, req, res, next) => {
+  console.error("Request failed:", err.message);
+  if (res.headersSent) return next(err);
+  res.status(500).send("Internal server error");
+});
+
 app.use((req, res) => {
   res.status(404).render("404");
 });
 
-app.listen(PORT, () => {
-  console.log(`Conference Hub running at ${baseUrl}`);
-  if (!process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY.includes("xxxx")) {
-    console.warn("⚠️  Stripe is not configured yet — set STRIPE_SECRET_KEY in .env");
-  } else {
-    const mode = process.env.STRIPE_SECRET_KEY.startsWith("sk_live_") ? "live" : "test";
-    console.log(`💳 Stripe is configured for ${mode} mode`);
-    if (process.env.STRIPE_ACCOUNT_ID) {
-      console.log(`🔗 Stripe connected account: ${process.env.STRIPE_ACCOUNT_ID}`);
+async function startServer() {
+  await store.initialize();
+
+  app.listen(PORT, () => {
+    console.log(`Conference Hub running at ${baseUrl}`);
+    if (!process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY.includes("xxxx")) {
+      console.warn("⚠️  Stripe is not configured yet — set STRIPE_SECRET_KEY in .env");
+    } else {
+      const mode = process.env.STRIPE_SECRET_KEY.startsWith("sk_live_") ? "live" : "test";
+      console.log(`💳 Stripe is configured for ${mode} mode`);
+      if (process.env.STRIPE_ACCOUNT_ID) {
+        console.log(`🔗 Stripe connected account: ${process.env.STRIPE_ACCOUNT_ID}`);
+      }
     }
-  }
+  });
+}
+
+startServer().catch((err) => {
+  console.error("MySQL initialization failed:", err.message);
+  process.exitCode = 1;
 });

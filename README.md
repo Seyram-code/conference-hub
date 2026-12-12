@@ -11,17 +11,29 @@ an admin portal, and Stripe-powered registration payments.
   conferences, and see a live count of paid registrations per event.
 - **Stripe Checkout** — registration fees are collected via Stripe's hosted
   Checkout page (redirect flow), so card details never touch your server.
-- **Data storage** — conferences live in `data/conferences.json`, a plain
-  file you (or the admin portal) can edit directly. Paid registrations are
-  logged to `data/registrations.json`. There's no database to set up yet;
-  when you outgrow this, swap `data/store.js` for real database calls
-  without touching any routes or views.
+- **Data storage** — MySQL stores conferences, registrations, and homepage
+  hero slides. Existing JSON data is imported the first time the database
+  tables are empty.
+- **Homepage slideshow** — a full-screen, responsive photo slideshow with
+  admin-managed images, captions, and focal points.
 
-## 1. Install
+## 1. Install and create the MySQL database
 
 ```bash
 npm install
 ```
+
+Create a MySQL database named `conference_hub` and a database user with access
+to it. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and
+`MYSQL_PASSWORD` in `.env` (see `.env.example`). Keep database credentials
+private and never commit them.
+
+For local development, `.env.mysql.local` is also supported and takes
+precedence for MySQL settings; it is git-ignored.
+
+On first startup, the app creates its tables and imports existing conference
+and registration data from the JSON files if the corresponding tables are
+empty. The JSON files are not used for ongoing reads or writes after migration.
 
 ## 2. Configure environment variables
 
@@ -41,11 +53,6 @@ Then open `.env` and fill in:
 - `STRIPE_ACCOUNT_ID` — optional, but required if you are using a
   Stripe Connect account or connected account for payouts.
 - `STRIPE_WEBHOOK_SECRET` — see step 4 below.
-- `OPENAI_API_KEY` — optional. Enables AI-powered conference Q&A in the
-  on-site chatbot. If not set, the chatbot still answers from available
-  conference data using built-in logic.
-- `OPENAI_MODEL` — optional model override for the chatbot (default:
-  `gpt-4o-mini`).
 
 **Never commit `.env` or paste your secret key anywhere public** (chat,
 email, GitHub, screenshots). Anyone with your secret key can move money
@@ -63,8 +70,8 @@ Visit `http://localhost:3000` for the public site and
 
 ## 4. Wire up the Stripe webhook (records paid registrations)
 
-The webhook is what marks a registration as paid and logs it to
-`data/registrations.json`. Without it, Stripe will still take payment, but
+The webhook is what marks a registration as paid and logs it to MySQL.
+Without it, Stripe will still take payment, but
 your admin dashboard's registration counts won't update.
 
 **While developing locally**, use the Stripe CLI:
@@ -102,15 +109,29 @@ Go to `/admin`, log in, and use **Post a new conference** / **Edit** /
 **Delete**. Every field (dates, venue, topics, fee) is editable there — no
 code changes needed for day-to-day updates.
 
+## Homepage slideshow
+
+The slideshow defaults are an editable array in `data/hero-slides.js`. Put
+image assets in the project-level `images/` folder and reference them with
+`/images/filename.jpg`. The first entry is the Toronto background. Each slide
+defines a unique numeric ID, image path, alternative text, location caption,
+and desktop/mobile focal points in `X% Y%` format. New IDs are added to MySQL
+on startup.
+
+Admins can replace a slide image and edit its caption, alternative text, and
+focal points from the **Hero slideshow** section in `/admin`. Admin-saved
+slides take precedence over their defaults in the configuration array.
+
 ## Project structure
 
 ```
 server.js              Express app, session config, Stripe webhook
 routes/public.js        Homepage, conference detail, checkout, success/cancel
 routes/admin.js         Login, dashboard, create/edit/delete conferences
-data/store.js           Read/write helpers for the JSON data files
-data/conferences.json   Your conference listings (editable directly)
-data/registrations.json Log of paid registrations (from the webhook)
+data/store.js           MySQL data access and initial JSON import
+data/hero-slides.js     Editable homepage slideshow defaults
+images/                 Local source images served at /images/
 views/                  EJS templates for every page
 public/css/style.css    Site styling
+public/js/hero-slideshow.js  Reusable slideshow behaviour
 ```

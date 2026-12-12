@@ -1,8 +1,32 @@
 const fs = require("fs");
 const path = require("path");
+const mysql = require("mysql2/promise");
+const DEFAULT_HERO_SLIDES = require("./hero-slides");
 
 const CONFERENCES_FILE = path.join(__dirname, "conferences.json");
 const REGISTRATIONS_FILE = path.join(__dirname, "registrations.json");
+
+let pool;
+
+function getPool() {
+  if (!pool) {
+    if (!process.env.MYSQL_USER) {
+      throw new Error("MYSQL_USER is required to connect to the MySQL database.");
+    }
+
+    pool = mysql.createPool({
+      host: process.env.MYSQL_HOST || "127.0.0.1",
+      port: Number(process.env.MYSQL_PORT) || 3306,
+      database: process.env.MYSQL_DATABASE || "conference_hub",
+      user: process.env.MYSQL_USER,
+      password: process.env.MYSQL_PASSWORD || "",
+      waitForConnections: true,
+      connectionLimit: 10,
+      dateStrings: true,
+    });
+  }
+  return pool;
+}
 
 function readJson(file) {
   try {
@@ -14,149 +38,330 @@ function readJson(file) {
   }
 }
 
-function writeJson(file, data) {
-  fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf-8");
-}
-
-// --- Conferences ---
-
-function getAllConferences() {
-  return readJson(CONFERENCES_FILE).sort(
-    (a, b) => new Date(a.startDate) - new Date(b.startDate)
-  );
-}
-
-function getUpcomingConferences() {
-  const today = new Date().toISOString().slice(0, 10);
-  return getAllConferences().filter((c) => c.endDate >= today);
-}
-
-function getConferenceById(id) {
-  return getAllConferences().find((c) => c.id === id);
-}
-
-function saveConference(conference) {
-  const all = readJson(CONFERENCES_FILE);
-  const idx = all.findIndex((c) => c.id === conference.id);
-  if (idx === -1) {
-    all.push(conference);
-  } else {
-    all[idx] = conference;
-  }
-  writeJson(CONFERENCES_FILE, all);
-  return conference;
-}
-
-function deleteConference(id) {
-  const all = readJson(CONFERENCES_FILE);
-  const next = all.filter((c) => c.id !== id);
-  if (next.length === all.length) return false;
-  writeJson(CONFERENCES_FILE, next);
-  return true;
-}
-
-function clearAllConferences() {
-  writeJson(CONFERENCES_FILE, []);
-  return true;
-}
-
-// --- Registrations (a simple append-only log, not a full database) ---
-
-function addRegistration(registration) {
-  const all = readJson(REGISTRATIONS_FILE);
-  const withNumber = {
-    ...registration,
-    registrationNumber: registration.registrationNumber || generateRegistrationNumber(),
+function conferenceFromRow(row) {
+  return {
+    ...row,
+    topics: typeof row.topics === "string" ? JSON.parse(row.topics) : row.topics,
+    fee: Number(row.fee),
+    listenerFee: Number(row.listenerFee),
+    speakerFee: Number(row.speakerFee),
+    capacity: row.capacity === null ? null : Number(row.capacity),
+    registrationOpen: Boolean(row.registrationOpen),
   };
-  all.push(withNumber);
-  writeJson(REGISTRATIONS_FILE, all);
-  return withNumber;
 }
 
-function generateRegistrationNumber() {
-  const prefix = "WVF";
-  const randomPart = Math.random().toString(36).slice(2, 8).toUpperCase();
-  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  return `${prefix}-${datePart}-${randomPart}`;
+function registrationFromRow(row) {
+  const { id, ...registration } = row;
+  return { ...registration, ticketFee: Number(row.ticketFee), amountPaid: Number(row.amountPaid) };
 }
 
-function mergeRegistration(existing, incoming) {
-  const merged = { ...existing };
-  const clearableFields = ["emailError", "emailSentAt"];
-
-  Object.entries(incoming || {}).forEach(([key, value]) => {
-    if (clearableFields.includes(key)) {
-      merged[key] = value === undefined ? merged[key] : value;
-      return;
-    }
-    if (value !== undefined && value !== null && value !== "") {
-      merged[key] = value;
-    }
-  });
-  return merged;
-}
-
-function saveRegistration(registration) {
-  const all = readJson(REGISTRATIONS_FILE);
-  const idx = all.findIndex(
-    (item) => item.stripeSessionId && registration.stripeSessionId && item.stripeSessionId === registration.stripeSessionId
+async function insertConference(connection, conference) {
+  await connection.execute(
+    `INSERT INTO conferences
+      (id, title, description, topics, startDate, endDate, venue, city, country,
+       fee, listenerFee, speakerFee, currency, capacity, registrationOpen, imageUrl)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      conference.id,
+      conference.title,
+      conference.description,
+      JSON.stringify(conference.topics || []),
+      conference.startDate,
+      conference.endDate,
+      conference.venue,
+      conference.city,
+      conference.country,
+      conference.fee,
+      conference.listenerFee,
+      conference.speakerFee,
+      conference.currency,
+      conference.capacity,
+      conference.registrationOpen,
+      conference.imageUrl || "",
+    ]
   );
+}
 
-  if (idx === -1) {
-    const registrationWithNumber = {
-      ...registration,
-      registrationNumber: registration.registrationNumber || generateRegistrationNumber(),
-    };
-    all.push(registrationWithNumber);
-    writeJson(REGISTRATIONS_FILE, all);
-    return registrationWithNumber;
+async function insertRegistration(connection, registration) {
+  await connection.execute(
+    `INSERT INTO registrations
+      (conferenceId, conferenceTitle, attendeeName, attendeeEmail, ticketType,
+       ticketFee, amountPaid, currency, venue, city, country, startDate, endDate,
+       stripeSessionId, paidAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      registration.conferenceId,
+      registration.conferenceTitle,
+      registration.attendeeName,
+      registration.attendeeEmail,
+      registration.ticketType,
+      registration.ticketFee,
+      registration.amountPaid,
+      registration.currency,
+      registration.venue || "",
+      registration.city || "",
+      registration.country || "",
+      registration.startDate || null,
+      registration.endDate || null,
+      registration.stripeSessionId || null,
+      registration.paidAt ? new Date(registration.paidAt) : null,
+    ]
+  );
+}
+
+async function migrateJsonData(connection) {
+  const [[{ conferenceCount }]] = await connection.query(
+    "SELECT COUNT(*) AS conferenceCount FROM conferences"
+  );
+  if (Number(conferenceCount) === 0) {
+    for (const conference of readJson(CONFERENCES_FILE)) {
+      await insertConference(connection, conference);
+    }
   }
 
-  const existing = all[idx] || {};
-  const updated = mergeRegistration(existing, registration);
-  updated.registrationNumber = registration.registrationNumber || existing.registrationNumber || generateRegistrationNumber();
-
-  all[idx] = updated;
-  writeJson(REGISTRATIONS_FILE, all);
-  return updated;
-}
-
-function getRegistrationsForConference(conferenceId) {
-  return readJson(REGISTRATIONS_FILE).filter(
-    (r) => r.conferenceId === conferenceId
+  const [[{ registrationCount }]] = await connection.query(
+    "SELECT COUNT(*) AS registrationCount FROM registrations"
   );
+  if (Number(registrationCount) === 0) {
+    for (const registration of readJson(REGISTRATIONS_FILE)) {
+      await insertRegistration(connection, registration);
+    }
+  }
 }
 
-function getAllRegistrations() {
-  return readJson(REGISTRATIONS_FILE);
+async function ensureHeroSlideColumns(connection) {
+  const [columns] = await connection.query("SHOW COLUMNS FROM hero_slides");
+  const existing = new Set(columns.map((column) => column.Field));
+  const additions = {
+    sortOrder: "INT UNSIGNED NOT NULL DEFAULT 0",
+    locationCaption: "VARCHAR(120) NOT NULL DEFAULT ''",
+    desktopPosition: "VARCHAR(32) NOT NULL DEFAULT ''",
+    mobilePosition: "VARCHAR(32) NOT NULL DEFAULT ''",
+    customized: "BOOLEAN NOT NULL DEFAULT FALSE",
+  };
+
+  for (const [name, definition] of Object.entries(additions)) {
+    if (!existing.has(name)) {
+      await connection.query(`ALTER TABLE hero_slides ADD COLUMN ${name} ${definition}`);
+    }
+  }
 }
 
-function deleteRegistrationBySessionOrNumber(identifier) {
-  const all = readJson(REGISTRATIONS_FILE);
-  const next = all.filter(
-    (r) => r.stripeSessionId !== identifier && r.registrationNumber !== identifier
+async function syncDefaultHeroSlides(connection) {
+  for (const [sortOrder, slide] of DEFAULT_HERO_SLIDES.entries()) {
+    const [rows] = await connection.execute(
+      "SELECT customized FROM hero_slides WHERE id = ? LIMIT 1",
+      [slide.id]
+    );
+    const values = [
+      slide.imagePath,
+      slide.altText,
+      slide.locationCaption,
+      sortOrder,
+      slide.desktopFocalPoint,
+      slide.mobileFocalPoint,
+      slide.id,
+    ];
+
+    if (!rows.length) {
+      await connection.execute(
+        `INSERT INTO hero_slides
+          (id, imageUrl, altText, locationCaption, sortOrder, desktopPosition, mobilePosition)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          slide.id,
+          slide.imagePath,
+          slide.altText,
+          slide.locationCaption,
+          sortOrder,
+          slide.desktopFocalPoint,
+          slide.mobileFocalPoint,
+        ]
+      );
+    } else if (!rows[0].customized) {
+      await connection.execute(
+        `UPDATE hero_slides SET
+          imageUrl = ?, altText = ?, locationCaption = ?, sortOrder = ?,
+          desktopPosition = ?, mobilePosition = ?
+         WHERE id = ?`,
+        values
+      );
+    }
+  }
+}
+
+async function initialize() {
+  const connection = await getPool().getConnection();
+  try {
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS conferences (
+        id VARCHAR(191) PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        description TEXT NOT NULL,
+        topics JSON NOT NULL,
+        startDate DATE NOT NULL,
+        endDate DATE NOT NULL,
+        venue VARCHAR(255) NOT NULL,
+        city VARCHAR(120) NOT NULL,
+        country VARCHAR(120) NOT NULL,
+        fee DECIMAL(10, 2) NOT NULL DEFAULT 0,
+        listenerFee DECIMAL(10, 2) NOT NULL DEFAULT 0,
+        speakerFee DECIMAL(10, 2) NOT NULL DEFAULT 0,
+        currency VARCHAR(3) NOT NULL DEFAULT 'usd',
+        capacity INT NULL,
+        registrationOpen BOOLEAN NOT NULL DEFAULT FALSE,
+        imageUrl TEXT NOT NULL
+      )
+    `);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS registrations (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        conferenceId VARCHAR(191) NOT NULL,
+        conferenceTitle VARCHAR(255) NOT NULL,
+        attendeeName VARCHAR(255) NOT NULL,
+        attendeeEmail VARCHAR(320) NOT NULL,
+        ticketType VARCHAR(50) NOT NULL,
+        ticketFee DECIMAL(10, 2) NOT NULL DEFAULT 0,
+        amountPaid DECIMAL(10, 2) NOT NULL DEFAULT 0,
+        currency VARCHAR(3) NOT NULL,
+        venue VARCHAR(255) NOT NULL DEFAULT '',
+        city VARCHAR(120) NOT NULL DEFAULT '',
+        country VARCHAR(120) NOT NULL DEFAULT '',
+        startDate DATE NULL,
+        endDate DATE NULL,
+        stripeSessionId VARCHAR(255) NULL,
+        paidAt DATETIME NULL,
+        INDEX registrations_conference_id (conferenceId),
+        UNIQUE KEY registrations_stripe_session_id (stripeSessionId)
+      )
+    `);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS hero_slides (
+        id INT UNSIGNED NOT NULL PRIMARY KEY,
+        imageUrl TEXT NOT NULL,
+        altText VARCHAR(255) NOT NULL,
+        locationCaption VARCHAR(120) NOT NULL DEFAULT '',
+        sortOrder INT UNSIGNED NOT NULL DEFAULT 0,
+        desktopPosition VARCHAR(32) NOT NULL DEFAULT '',
+        mobilePosition VARCHAR(32) NOT NULL DEFAULT '',
+        customized BOOLEAN NOT NULL DEFAULT FALSE
+      )
+    `);
+    await ensureHeroSlideColumns(connection);
+    await connection.beginTransaction();
+    await migrateJsonData(connection);
+    await syncDefaultHeroSlides(connection);
+    await connection.commit();
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
+
+async function getAllConferences() {
+  const [rows] = await getPool().query(
+    "SELECT * FROM conferences ORDER BY startDate ASC"
   );
-  if (next.length === all.length) return false;
-  writeJson(REGISTRATIONS_FILE, next);
-  return true;
+  return rows.map(conferenceFromRow);
 }
 
-function clearAllRegistrations() {
-  writeJson(REGISTRATIONS_FILE, []);
-  return true;
+async function getUpcomingConferences() {
+  const [rows] = await getPool().execute(
+    "SELECT * FROM conferences WHERE endDate >= ? ORDER BY startDate ASC",
+    [new Date().toISOString().slice(0, 10)]
+  );
+  return rows.map(conferenceFromRow);
+}
+
+async function getConferenceById(id) {
+  const [rows] = await getPool().execute(
+    "SELECT * FROM conferences WHERE id = ? LIMIT 1",
+    [id]
+  );
+  return rows.length ? conferenceFromRow(rows[0]) : undefined;
+}
+
+async function saveConference(conference) {
+  const connection = await getPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("DELETE FROM conferences WHERE id = ?", [conference.id]);
+    await insertConference(connection, conference);
+    await connection.commit();
+    return conference;
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
+
+async function deleteConference(id) {
+  await getPool().execute("DELETE FROM conferences WHERE id = ?", [id]);
+}
+
+async function addRegistration(registration) {
+  await insertRegistration(getPool(), registration);
+}
+
+async function getRegistrationsForConference(conferenceId) {
+  const [rows] = await getPool().execute(
+    "SELECT * FROM registrations WHERE conferenceId = ? ORDER BY id ASC",
+    [conferenceId]
+  );
+  return rows.map(registrationFromRow);
+}
+
+async function getAllRegistrations() {
+  const [rows] = await getPool().query("SELECT * FROM registrations ORDER BY id ASC");
+  return rows.map(registrationFromRow);
+}
+
+async function getHeroSlides() {
+  const [rows] = await getPool().query(
+    `SELECT id, imageUrl, altText, locationCaption, sortOrder,
+      desktopPosition AS desktopFocalPoint, mobilePosition AS mobileFocalPoint
+     FROM hero_slides ORDER BY sortOrder ASC, id ASC`
+  );
+  return rows.map((row) => ({ ...row, imagePath: row.imageUrl }));
+}
+
+async function saveHeroSlide(id, slide) {
+  const [result] = await getPool().execute(
+    `UPDATE hero_slides SET imageUrl = ?, altText = ?, locationCaption = ?,
+      desktopPosition = ?, mobilePosition = ?, customized = TRUE
+     WHERE id = ?`,
+    [
+      slide.imageUrl,
+      slide.altText,
+      slide.locationCaption,
+      slide.desktopFocalPoint,
+      slide.mobileFocalPoint,
+      id,
+    ]
+  );
+  if (result.affectedRows === 0) {
+    const [rows] = await getPool().execute(
+      "SELECT id FROM hero_slides WHERE id = ? LIMIT 1",
+      [id]
+    );
+    if (!rows.length) throw new Error(`Hero slide ${id} does not exist.`);
+  }
 }
 
 module.exports = {
+  initialize,
   getAllConferences,
   getUpcomingConferences,
   getConferenceById,
   saveConference,
   deleteConference,
   addRegistration,
-  saveRegistration,
   getRegistrationsForConference,
   getAllRegistrations,
-  deleteRegistrationBySessionOrNumber,
-  clearAllConferences,
-  clearAllRegistrations,
+  getHeroSlides,
+  saveHeroSlide,
 };
