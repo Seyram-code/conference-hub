@@ -1,3 +1,4 @@
+const crypto = require("node:crypto");
 const fs = require("fs");
 const path = require("path");
 const mysql = require("mysql2/promise");
@@ -5,6 +6,34 @@ const DEFAULT_HERO_SLIDES = require("./hero-slides");
 
 const CONFERENCES_FILE = path.join(__dirname, "conferences.json");
 const REGISTRATIONS_FILE = path.join(__dirname, "registrations.json");
+const CONFERENCE_CODE_STOP_WORDS = new Set(["a", "an", "and", "for", "in", "of", "on", "the", "to"]);
+
+function getConferenceCode(title) {
+  const text = String(title || "");
+  const explicitCode = text.match(/\(([A-Z0-9]{2,10})\)/i);
+  if (explicitCode) return explicitCode[1].toUpperCase();
+
+  const acronym = text.match(/\b[A-Z][A-Z0-9]{1,9}\b/);
+  if (acronym) return acronym[0];
+
+  const words = text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[A-Za-z0-9]+/g) || [];
+  const initials = words
+    .filter((word) => !CONFERENCE_CODE_STOP_WORDS.has(word.toLowerCase()))
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 10);
+  return initials || "CONF";
+}
+
+function generateRegistrationNumber(conferenceTitle) {
+  const suffix = String(crypto.randomInt(0, 10000)).padStart(4, "0");
+  return `WVF-${getConferenceCode(conferenceTitle)}-${suffix}`;
+}
+
+function generateVerificationToken() {
+  return crypto.randomBytes(32).toString("base64url");
+}
 
 let pool;
 
@@ -53,6 +82,7 @@ function conferenceFromRow(row) {
 
 function registrationFromRow(row) {
   const { id, ...registration } = row;
+  delete registration.verificationToken;
   return {
     ...registration,
     registrationId: String(id),
@@ -89,12 +119,12 @@ async function insertConference(connection, conference) {
 }
 
 async function insertRegistration(connection, registration) {
-  await connection.execute(
+  const [result] = await connection.execute(
     `INSERT INTO registrations
       (conferenceId, conferenceTitle, attendeeName, attendeeEmail, ticketType,
        ticketFee, amountPaid, currency, venue, city, country, startDate, endDate,
-       stripeSessionId, paidAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       stripeSessionId, paidAt, registrationNumber, verificationToken)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       registration.conferenceId,
       registration.conferenceTitle,
@@ -111,8 +141,11 @@ async function insertRegistration(connection, registration) {
       registration.endDate || null,
       registration.stripeSessionId || null,
       registration.paidAt ? new Date(registration.paidAt) : null,
+      registration.registrationNumber || null,
+      registration.verificationToken || null,
     ]
   );
+  return result.insertId;
 }
 
 async function migrateJsonData(connection) {
@@ -153,7 +186,7 @@ async function ensureHeroSlideColumns(connection) {
   }
 }
 
-async function ensureRegistrationEmailColumns(connection) {
+async function ensureRegistrationColumns(connection) {
   const [columns] = await connection.query("SHOW COLUMNS FROM registrations");
   const existing = new Set(columns.map((column) => column.Field));
   const additions = {
@@ -161,6 +194,8 @@ async function ensureRegistrationEmailColumns(connection) {
     adminEmailSentAt: "DATETIME NULL",
     badgeEmailSentAt: "DATETIME NULL",
     badgeEmailVersion: "INT UNSIGNED NOT NULL DEFAULT 0",
+    registrationNumber: "VARCHAR(32) NULL",
+    verificationToken: "CHAR(43) NULL",
     attendeeEmailSendingAt: "DATETIME NULL",
     adminEmailSendingAt: "DATETIME NULL",
     badgeEmailSendingAt: "DATETIME NULL",
@@ -169,6 +204,18 @@ async function ensureRegistrationEmailColumns(connection) {
   for (const [name, definition] of Object.entries(additions)) {
     if (!existing.has(name)) {
       await connection.query(`ALTER TABLE registrations ADD COLUMN ${name} ${definition}`);
+    }
+  }
+
+  const [indexes] = await connection.query("SHOW INDEX FROM registrations");
+  const existingIndexes = new Set(indexes.map((index) => index.Key_name));
+  const uniqueIndexes = {
+    registrations_registration_number: "registrationNumber",
+    registrations_verification_token: "verificationToken",
+  };
+  for (const [name, column] of Object.entries(uniqueIndexes)) {
+    if (!existingIndexes.has(name)) {
+      await connection.query(`ALTER TABLE registrations ADD UNIQUE KEY ${name} (${column})`);
     }
   }
 }
@@ -261,14 +308,18 @@ async function initialize() {
         adminEmailSentAt DATETIME NULL,
         badgeEmailSentAt DATETIME NULL,
         badgeEmailVersion INT UNSIGNED NOT NULL DEFAULT 0,
+        registrationNumber VARCHAR(32) NULL,
+        verificationToken CHAR(43) NULL,
         attendeeEmailSendingAt DATETIME NULL,
         adminEmailSendingAt DATETIME NULL,
         badgeEmailSendingAt DATETIME NULL,
         INDEX registrations_conference_id (conferenceId),
-        UNIQUE KEY registrations_stripe_session_id (stripeSessionId)
+        UNIQUE KEY registrations_stripe_session_id (stripeSessionId),
+        UNIQUE KEY registrations_registration_number (registrationNumber),
+        UNIQUE KEY registrations_verification_token (verificationToken)
       )
     `);
-    await ensureRegistrationEmailColumns(connection);
+    await ensureRegistrationColumns(connection);
     await connection.query(`
       CREATE TABLE IF NOT EXISTS hero_slides (
         id INT UNSIGNED NOT NULL PRIMARY KEY,
@@ -338,20 +389,85 @@ async function deleteConference(id) {
 }
 
 async function addRegistration(registration) {
-  let inserted;
-  try {
-    await insertRegistration(getPool(), registration);
-    inserted = true;
-  } catch (err) {
-    if (err.code !== "ER_DUP_ENTRY" || !registration.stripeSessionId) throw err;
-    inserted = false;
+  const pool = getPool();
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const registrationNumber = generateRegistrationNumber(registration.conferenceTitle);
+    const verificationToken = generateVerificationToken();
+    try {
+      const registrationId = await insertRegistration(pool, {
+        ...registration,
+        registrationNumber,
+        verificationToken,
+      });
+      return {
+        inserted: true,
+        registrationId: String(registrationId),
+        registrationNumber,
+        verificationToken,
+      };
+    } catch (err) {
+      if (err.code !== "ER_DUP_ENTRY") throw err;
+      if (registration.stripeSessionId) {
+        const [rows] = await pool.execute(
+          `SELECT id, conferenceTitle, registrationNumber, verificationToken
+           FROM registrations WHERE stripeSessionId = ? LIMIT 1`,
+          [registration.stripeSessionId]
+        );
+        if (rows.length) {
+          const existing = await ensureRegistrationIdentifiers(pool, rows[0]);
+          return {
+            inserted: false,
+            registrationId: String(existing.id),
+            registrationNumber: existing.registrationNumber,
+            verificationToken: existing.verificationToken,
+          };
+        }
+      }
+    }
   }
+  throw new Error("Could not allocate a unique registration number after 100 attempts.");
+}
+
+async function ensureRegistrationIdentifiers(pool, registration) {
+  if (registration.registrationNumber && registration.verificationToken) return registration;
+
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const registrationNumber =
+      registration.registrationNumber || generateRegistrationNumber(registration.conferenceTitle);
+    const verificationToken =
+      registration.verificationToken || generateVerificationToken();
+    try {
+      await pool.execute(
+        `UPDATE registrations
+         SET registrationNumber = COALESCE(registrationNumber, ?),
+             verificationToken = COALESCE(verificationToken, ?)
+         WHERE id = ?`,
+        [registrationNumber, verificationToken, registration.id]
+      );
+      const [rows] = await pool.execute(
+        `SELECT id, registrationNumber, verificationToken
+         FROM registrations WHERE id = ? LIMIT 1`,
+        [registration.id]
+      );
+      if (rows.length && rows[0].registrationNumber && rows[0].verificationToken) {
+        return rows[0];
+      }
+    } catch (err) {
+      if (err.code !== "ER_DUP_ENTRY") throw err;
+    }
+  }
+  throw new Error("Could not allocate unique registration identifiers.");
+}
+
+async function getRegistrationByVerificationToken(token) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const [rows] = await getPool().execute(
-    "SELECT id FROM registrations WHERE stripeSessionId = ? LIMIT 1",
-    [registration.stripeSessionId]
+    `SELECT registrationNumber, attendeeName, conferenceTitle, ticketType,
+       venue, city, country, startDate, endDate
+     FROM registrations WHERE verificationToken = ? LIMIT 1`,
+    [token]
   );
-  if (!rows.length) throw new Error("Could not find registration after saving it.");
-  return { inserted, registrationId: String(rows[0].id) };
+  return rows[0] || null;
 }
 
 function registrationEmailColumns(recipient) {
@@ -525,6 +641,7 @@ module.exports = {
   saveConference,
   deleteConference,
   addRegistration,
+  getRegistrationByVerificationToken,
   claimRegistrationEmail,
   getRegistrationEmailStatus,
   markRegistrationEmailSent,

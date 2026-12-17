@@ -21,7 +21,8 @@ test("wraps a long venue at a readable font size", () => {
 
 test("creates a printable PDF registration badge", async () => {
   const pdf = await createRegistrationBadgePdf({
-    registrationId: "7",
+    registrationNumber: "WVF-ICSMS-0012",
+    verificationUrl: "https://worldvisionforum.org/registration/verify/test-token",
     attendeeName: "Test Attendee",
     attendeeEmail: "attendee@example.com",
     conferenceTitle: "World Forum",

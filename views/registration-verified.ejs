@@ -1,0 +1,19 @@
+<%- include('partials/header', { pageTitle: "Registration verified — World Vision Forum" }) %>
+
+<div class="container" style="max-width: 640px; padding-top: 60px; padding-bottom: 80px;">
+  <div class="hero-eyebrow">Successful registration</div>
+  <h1>Registration confirmed</h1>
+  <p style="color: var(--slate);">This registration is confirmed and valid.</p>
+
+  <div style="background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 24px;">
+    <p><strong>Registration number</strong><br /><span style="font-size: 1.25rem;"><%= registration.registrationNumber %></span></p>
+    <p><strong>Attendee</strong><br /><%= registration.attendeeName %></p>
+    <p><strong>Conference</strong><br /><%= registration.conferenceTitle %></p>
+    <p><strong>Event dates</strong><br /><%= registration.startDate || "To be announced" %> – <%= registration.endDate || "To be announced" %></p>
+    <p style="margin-bottom: 0;"><strong>Pass type</strong><br /><%= registration.ticketType %></p>
+  </div>
+
+  <a href="/" class="btn btn-secondary" style="margin-top: 24px;">Back to all conferences</a>
+</div>
+
+<%- include('partials/footer') %>

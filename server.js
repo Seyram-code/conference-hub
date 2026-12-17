@@ -334,6 +334,13 @@ app.post(
       try {
         const savedRegistration = await store.addRegistration(registration);
         registration.registrationId = savedRegistration.registrationId;
+        registration.registrationNumber = savedRegistration.registrationNumber;
+        const verificationBaseUrl =
+          process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
+        registration.verificationUrl = new URL(
+          `/registration/verify/${encodeURIComponent(savedRegistration.verificationToken)}`,
+          verificationBaseUrl
+        ).toString();
         if (savedRegistration.inserted) {
           console.log(
             `Registration recorded: ${session.metadata.attendeeEmail} -> ${session.metadata.conferenceTitle}`

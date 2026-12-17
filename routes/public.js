@@ -36,6 +36,17 @@ router.get("/", asyncRoute(async (req, res) => {
   res.render("index", { conferences, heroSlides });
 }));
 
+router.get("/registration/verify/:token", asyncRoute(async (req, res) => {
+  const registration = await store.getRegistrationByVerificationToken(req.params.token);
+  if (!registration) return res.status(404).render("404");
+  res.set({
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Robots-Tag": "noindex, nofollow",
+  });
+  res.render("registration-verified", { registration });
+}));
+
 router.get("/conferences/:id", asyncRoute(async (req, res) => {
   const conference = await store.getConferenceById(req.params.id);
   if (!conference) return res.status(404).render("404");

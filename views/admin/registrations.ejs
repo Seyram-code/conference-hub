@@ -40,7 +40,7 @@
         <tbody>
           <% registrations.forEach(function(reg) { %>
             <tr>
-              <td>#<%= String(reg.registrationId).padStart(4, '0') %></td>
+              <td><%= reg.registrationNumber || ('#' + String(reg.registrationId).padStart(4, '0')) %></td>
               <td><strong><%= reg.conferenceTitle %></strong></td>
               <td><%= reg.attendeeName %></td>
               <td><%= reg.attendeeEmail %></td>
