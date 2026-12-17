@@ -148,6 +148,23 @@ async function ensureHeroSlideColumns(connection) {
   }
 }
 
+async function ensureRegistrationEmailColumns(connection) {
+  const [columns] = await connection.query("SHOW COLUMNS FROM registrations");
+  const existing = new Set(columns.map((column) => column.Field));
+  const additions = {
+    attendeeEmailSentAt: "DATETIME NULL",
+    adminEmailSentAt: "DATETIME NULL",
+    attendeeEmailSendingAt: "DATETIME NULL",
+    adminEmailSendingAt: "DATETIME NULL",
+  };
+
+  for (const [name, definition] of Object.entries(additions)) {
+    if (!existing.has(name)) {
+      await connection.query(`ALTER TABLE registrations ADD COLUMN ${name} ${definition}`);
+    }
+  }
+}
+
 async function syncDefaultHeroSlides(connection) {
   for (const [sortOrder, slide] of DEFAULT_HERO_SLIDES.entries()) {
     const [rows] = await connection.execute(
@@ -232,10 +249,15 @@ async function initialize() {
         endDate DATE NULL,
         stripeSessionId VARCHAR(255) NULL,
         paidAt DATETIME NULL,
+        attendeeEmailSentAt DATETIME NULL,
+        adminEmailSentAt DATETIME NULL,
+        attendeeEmailSendingAt DATETIME NULL,
+        adminEmailSendingAt DATETIME NULL,
         INDEX registrations_conference_id (conferenceId),
         UNIQUE KEY registrations_stripe_session_id (stripeSessionId)
       )
     `);
+    await ensureRegistrationEmailColumns(connection);
     await connection.query(`
       CREATE TABLE IF NOT EXISTS hero_slides (
         id INT UNSIGNED NOT NULL PRIMARY KEY,
@@ -305,7 +327,74 @@ async function deleteConference(id) {
 }
 
 async function addRegistration(registration) {
-  await insertRegistration(getPool(), registration);
+  try {
+    await insertRegistration(getPool(), registration);
+    return true;
+  } catch (err) {
+    if (err.code === "ER_DUP_ENTRY" && registration.stripeSessionId) return false;
+    throw err;
+  }
+}
+
+function registrationEmailColumns(recipient) {
+  if (recipient === "attendee") {
+    return { sentAt: "attendeeEmailSentAt", sendingAt: "attendeeEmailSendingAt" };
+  }
+  if (recipient === "admin") {
+    return { sentAt: "adminEmailSentAt", sendingAt: "adminEmailSendingAt" };
+  }
+  throw new Error("Unknown registration email recipient.");
+}
+
+async function claimRegistrationEmail(stripeSessionId, recipient) {
+  const columns = registrationEmailColumns(recipient);
+  const [result] = await getPool().execute(
+    `UPDATE registrations
+     SET ${columns.sendingAt} = CURRENT_TIMESTAMP
+     WHERE stripeSessionId = ?
+       AND ${columns.sentAt} IS NULL
+       AND (
+         ${columns.sendingAt} IS NULL
+         OR ${columns.sendingAt} < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 15 MINUTE)
+       )`,
+    [stripeSessionId]
+  );
+  return result.affectedRows === 1;
+}
+
+async function getRegistrationEmailStatus(stripeSessionId, recipient) {
+  const columns = registrationEmailColumns(recipient);
+  const [rows] = await getPool().execute(
+    `SELECT ${columns.sentAt}, ${columns.sendingAt}
+     FROM registrations WHERE stripeSessionId = ? LIMIT 1`,
+    [stripeSessionId]
+  );
+  if (!rows.length) throw new Error("Registration not found for email delivery.");
+  if (rows[0][columns.sentAt]) return "sent";
+  return rows[0][columns.sendingAt] ? "sending" : "pending";
+}
+
+async function markRegistrationEmailSent(stripeSessionId, recipient) {
+  const columns = registrationEmailColumns(recipient);
+  const [result] = await getPool().execute(
+    `UPDATE registrations
+     SET ${columns.sentAt} = CURRENT_TIMESTAMP, ${columns.sendingAt} = NULL
+     WHERE stripeSessionId = ?`,
+    [stripeSessionId]
+  );
+  if (result.affectedRows !== 1) {
+    throw new Error("Could not record registration email delivery.");
+  }
+}
+
+async function releaseRegistrationEmailClaim(stripeSessionId, recipient) {
+  const columns = registrationEmailColumns(recipient);
+  await getPool().execute(
+    `UPDATE registrations
+     SET ${columns.sendingAt} = NULL
+     WHERE stripeSessionId = ? AND ${columns.sentAt} IS NULL`,
+    [stripeSessionId]
+  );
 }
 
 async function getRegistrationsForConference(conferenceId) {
@@ -361,6 +450,10 @@ module.exports = {
   saveConference,
   deleteConference,
   addRegistration,
+  claimRegistrationEmail,
+  getRegistrationEmailStatus,
+  markRegistrationEmailSent,
+  releaseRegistrationEmailClaim,
   getRegistrationsForConference,
   getAllRegistrations,
   getHeroSlides,

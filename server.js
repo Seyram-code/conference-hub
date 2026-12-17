@@ -9,6 +9,8 @@ const express = require("express");
 const session = require("express-session");
 const Stripe = require("stripe");
 const nodemailer = require("nodemailer");
+const { getEmailPassword } = require("./lib/email-credentials");
+const { getStripeMode } = require("./lib/stripe-mode");
 
 const store = require("./data/store");
 const publicRoutes = require("./routes/public");
@@ -36,7 +38,7 @@ function createEmailTransport() {
       service: process.env.EMAIL_SERVICE,
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
+        pass: getEmailPassword(),
       },
     });
   }
@@ -48,7 +50,7 @@ function createEmailTransport() {
       secure: process.env.EMAIL_SECURE === "true",
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
+        pass: getEmailPassword(),
       },
     });
   }
@@ -64,10 +66,7 @@ function getEmailFrom() {
 async function sendConfirmationEmail(registration) {
   const transport = createEmailTransport();
   if (!transport) {
-    console.warn(
-      "⚠️ Email transport is not configured. Set EMAIL_SERVICE or EMAIL_HOST / EMAIL_USER / EMAIL_PASS in .env to enable registration confirmation emails."
-    );
-    return;
+    throw new Error("Email transport is not configured.");
   }
 
   const message = {
@@ -97,14 +96,14 @@ async function sendConfirmationEmail(registration) {
     console.log(`Confirmation email sent to ${registration.attendeeEmail}`);
   } catch (err) {
     console.error("Failed to send confirmation email:", err.message);
+    throw err;
   }
 }
 
 async function sendRegistrationCopyEmail(registration) {
   const transport = createEmailTransport();
   if (!transport) {
-    console.warn("Email transport is not configured. Registration copy was not sent.");
-    return;
+    throw new Error("Email transport is not configured.");
   }
 
   const message = {
@@ -140,6 +139,46 @@ async function sendRegistrationCopyEmail(registration) {
     console.log("Registration copy email sent to the configured notification address.");
   } catch (err) {
     console.error("Failed to send registration copy email:", err.message);
+    throw err;
+  }
+}
+
+async function sendPendingRegistrationEmails(registration) {
+  const failures = [];
+
+  if (await store.claimRegistrationEmail(registration.stripeSessionId, "attendee")) {
+    try {
+      await sendConfirmationEmail(registration);
+      await store.markRegistrationEmailSent(registration.stripeSessionId, "attendee");
+    } catch (err) {
+      await store.releaseRegistrationEmailClaim(registration.stripeSessionId, "attendee");
+      failures.push(err);
+    }
+  } else if (
+    (await store.getRegistrationEmailStatus(registration.stripeSessionId, "attendee")) !== "sent"
+  ) {
+    failures.push(new Error("Attendee email delivery is already in progress."));
+  }
+
+  if (await store.claimRegistrationEmail(registration.stripeSessionId, "admin")) {
+    try {
+      await sendRegistrationCopyEmail(registration);
+      await store.markRegistrationEmailSent(registration.stripeSessionId, "admin");
+    } catch (err) {
+      await store.releaseRegistrationEmailClaim(registration.stripeSessionId, "admin");
+      failures.push(err);
+    }
+  } else if (
+    (await store.getRegistrationEmailStatus(registration.stripeSessionId, "admin")) !== "sent"
+  ) {
+    failures.push(new Error("Admin email delivery is already in progress."));
+  }
+
+  if (failures.length) {
+    for (const failure of failures) {
+      console.error("Registration email delivery failed:", failure.message);
+    }
+    throw new AggregateError(failures, "One or more registration emails could not be delivered.");
   }
 }
 
@@ -197,19 +236,24 @@ app.post(
       };
 
       try {
-        await store.addRegistration(registration);
+        const inserted = await store.addRegistration(registration);
+        if (inserted) {
+          console.log(
+            `Registration recorded: ${session.metadata.attendeeEmail} -> ${session.metadata.conferenceTitle}`
+          );
+        } else {
+          console.log("Registration already exists; checking for pending email delivery.");
+        }
       } catch (err) {
         console.error("Failed to record Stripe registration:", err.message);
         return res.status(500).json({ error: "Could not record registration" });
       }
-      console.log(
-        `Registration recorded: ${session.metadata.attendeeEmail} -> ${session.metadata.conferenceTitle}`
-      );
 
-      await Promise.all([
-        sendConfirmationEmail(registration),
-        sendRegistrationCopyEmail(registration),
-      ]);
+      try {
+        await sendPendingRegistrationEmails(registration);
+      } catch (err) {
+        return res.status(500).json({ error: "Could not deliver registration emails" });
+      }
     }
 
     res.json({ received: true });
@@ -254,7 +298,7 @@ async function startServer() {
     if (!process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY.includes("xxxx")) {
       console.warn("⚠️  Stripe is not configured yet — set STRIPE_SECRET_KEY in .env");
     } else {
-      const mode = process.env.STRIPE_SECRET_KEY.startsWith("sk_live_") ? "live" : "test";
+      const mode = getStripeMode(process.env.STRIPE_SECRET_KEY);
       console.log(`💳 Stripe is configured for ${mode} mode`);
       if (process.env.STRIPE_ACCOUNT_ID) {
         console.log(`🔗 Stripe connected account: ${process.env.STRIPE_ACCOUNT_ID}`);
