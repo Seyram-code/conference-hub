@@ -154,8 +154,10 @@ async function ensureRegistrationEmailColumns(connection) {
   const additions = {
     attendeeEmailSentAt: "DATETIME NULL",
     adminEmailSentAt: "DATETIME NULL",
+    badgeEmailSentAt: "DATETIME NULL",
     attendeeEmailSendingAt: "DATETIME NULL",
     adminEmailSendingAt: "DATETIME NULL",
+    badgeEmailSendingAt: "DATETIME NULL",
   };
 
   for (const [name, definition] of Object.entries(additions)) {
@@ -251,8 +253,10 @@ async function initialize() {
         paidAt DATETIME NULL,
         attendeeEmailSentAt DATETIME NULL,
         adminEmailSentAt DATETIME NULL,
+        badgeEmailSentAt DATETIME NULL,
         attendeeEmailSendingAt DATETIME NULL,
         adminEmailSendingAt DATETIME NULL,
+        badgeEmailSendingAt DATETIME NULL,
         INDEX registrations_conference_id (conferenceId),
         UNIQUE KEY registrations_stripe_session_id (stripeSessionId)
       )
@@ -343,6 +347,9 @@ function registrationEmailColumns(recipient) {
   if (recipient === "admin") {
     return { sentAt: "adminEmailSentAt", sendingAt: "adminEmailSendingAt" };
   }
+  if (recipient === "badge") {
+    return { sentAt: "badgeEmailSentAt", sendingAt: "badgeEmailSendingAt" };
+  }
   throw new Error("Unknown registration email recipient.");
 }
 
@@ -384,6 +391,21 @@ async function markRegistrationEmailSent(stripeSessionId, recipient) {
   );
   if (result.affectedRows !== 1) {
     throw new Error("Could not record registration email delivery.");
+  }
+}
+
+async function markRegistrationConfirmationAndBadgeSent(stripeSessionId) {
+  const [result] = await getPool().execute(
+    `UPDATE registrations
+     SET attendeeEmailSentAt = CURRENT_TIMESTAMP,
+         badgeEmailSentAt = CURRENT_TIMESTAMP,
+         attendeeEmailSendingAt = NULL,
+         badgeEmailSendingAt = NULL
+     WHERE stripeSessionId = ?`,
+    [stripeSessionId]
+  );
+  if (result.affectedRows !== 1) {
+    throw new Error("Could not record registration confirmation and badge delivery.");
   }
 }
 
@@ -453,6 +475,7 @@ module.exports = {
   claimRegistrationEmail,
   getRegistrationEmailStatus,
   markRegistrationEmailSent,
+  markRegistrationConfirmationAndBadgeSent,
   releaseRegistrationEmailClaim,
   getRegistrationsForConference,
   getAllRegistrations,

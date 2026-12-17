@@ -11,6 +11,7 @@ const Stripe = require("stripe");
 const nodemailer = require("nodemailer");
 const { getEmailPassword } = require("./lib/email-credentials");
 const { getStripeMode } = require("./lib/stripe-mode");
+const { createRegistrationBadgePdf } = require("./lib/registration-badge");
 
 const store = require("./data/store");
 const publicRoutes = require("./routes/public");
@@ -63,7 +64,7 @@ function getEmailFrom() {
   return `World Vision Forum <${fromAddress}>`;
 }
 
-async function sendConfirmationEmail(registration) {
+async function sendConfirmationEmail(registration, badgePdf) {
   const transport = createEmailTransport();
   if (!transport) {
     throw new Error("Email transport is not configured.");
@@ -79,6 +80,7 @@ async function sendConfirmationEmail(registration) {
       `Venue: ${registration.venue || "TBA"}\n` +
       `Dates: ${registration.startDate || "TBA"} to ${registration.endDate || "TBA"}\n` +
       `Amount paid: ${registration.currency.toUpperCase()} ${registration.amountPaid.toFixed(2)}\n\n` +
+      `Your printable registration badge is attached as a PDF.\n\n` +
       `A payment receipt will also be sent to this email address by Stripe.\n\n` +
       `If you have any questions, contact us at ${getEmailFrom()}.\n\n` +
       `Best regards,\nWorld Vision Forum`,
@@ -86,9 +88,15 @@ async function sendConfirmationEmail(registration) {
       <p>Thank you for registering for <strong>${registration.conferenceTitle}</strong>. Your <strong>${registration.ticketType}</strong> ticket has been confirmed.</p>
       <p><strong>Event details</strong><br />${registration.conferenceTitle}<br />${registration.venue || "Venue to be confirmed"}<br />${registration.city ? `${registration.city}, ${registration.country}` : "Location to be confirmed"}<br />${registration.startDate || "Start date to be confirmed"} – ${registration.endDate || "End date to be confirmed"}</p>
       <p><strong>Amount paid:</strong> ${registration.currency.toUpperCase()} ${registration.amountPaid.toFixed(2)}</p>
+      <p>Your printable registration badge is attached as a PDF.</p>
       <p>A payment receipt will also be sent to this email address by Stripe.</p>
       <p>If you have any questions, contact us at <a href="mailto:${getEmailFrom()}">${getEmailFrom()}</a>.</p>
       <p>Best regards,<br />World Vision Forum</p>`,
+    attachments: [{
+      filename: "world-vision-forum-registration-badge.pdf",
+      content: badgePdf,
+      contentType: "application/pdf",
+    }],
   };
 
   try {
@@ -96,6 +104,40 @@ async function sendConfirmationEmail(registration) {
     console.log(`Confirmation email sent to ${registration.attendeeEmail}`);
   } catch (err) {
     console.error("Failed to send confirmation email:", err.message);
+    throw err;
+  }
+}
+
+async function sendRegistrationBadgeEmail(registration, badgePdf) {
+  const transport = createEmailTransport();
+  if (!transport) {
+    throw new Error("Email transport is not configured.");
+  }
+
+  const message = {
+    from: getEmailFrom(),
+    to: registration.attendeeEmail,
+    subject: `Your registration badge for ${registration.conferenceTitle}`,
+    text: [
+      `Hello ${registration.attendeeName},`,
+      "",
+      `Your printable registration badge for ${registration.conferenceTitle} is attached as a PDF.`,
+      "",
+      "Best regards,",
+      "World Vision Forum",
+    ].join("\n"),
+    attachments: [{
+      filename: "world-vision-forum-registration-badge.pdf",
+      content: badgePdf,
+      contentType: "application/pdf",
+    }],
+  };
+
+  try {
+    await transport.sendMail(message);
+    console.log("Registration badge email sent to applicant.");
+  } catch (err) {
+    console.error("Failed to send registration badge email:", err.message);
     throw err;
   }
 }
@@ -145,19 +187,48 @@ async function sendRegistrationCopyEmail(registration) {
 
 async function sendPendingRegistrationEmails(registration) {
   const failures = [];
+  let badgePdf;
+  const getBadgePdf = async () => {
+    if (!badgePdf) badgePdf = await createRegistrationBadgePdf(registration);
+    return badgePdf;
+  };
 
   if (await store.claimRegistrationEmail(registration.stripeSessionId, "attendee")) {
     try {
-      await sendConfirmationEmail(registration);
-      await store.markRegistrationEmailSent(registration.stripeSessionId, "attendee");
+      await sendConfirmationEmail(registration, await getBadgePdf());
+      await store.markRegistrationConfirmationAndBadgeSent(registration.stripeSessionId);
     } catch (err) {
       await store.releaseRegistrationEmailClaim(registration.stripeSessionId, "attendee");
       failures.push(err);
     }
-  } else if (
-    (await store.getRegistrationEmailStatus(registration.stripeSessionId, "attendee")) !== "sent"
-  ) {
-    failures.push(new Error("Attendee email delivery is already in progress."));
+  } else {
+    const attendeeStatus = await store.getRegistrationEmailStatus(
+      registration.stripeSessionId,
+      "attendee"
+    );
+    if (attendeeStatus !== "sent") {
+      failures.push(new Error("Attendee email delivery is already in progress."));
+    } else {
+      const badgeStatus = await store.getRegistrationEmailStatus(
+        registration.stripeSessionId,
+        "badge"
+      );
+      if (badgeStatus !== "sent") {
+        if (await store.claimRegistrationEmail(registration.stripeSessionId, "badge")) {
+          try {
+            await sendRegistrationBadgeEmail(registration, await getBadgePdf());
+            await store.markRegistrationEmailSent(registration.stripeSessionId, "badge");
+          } catch (err) {
+            await store.releaseRegistrationEmailClaim(registration.stripeSessionId, "badge");
+            failures.push(err);
+          }
+        } else if (
+          (await store.getRegistrationEmailStatus(registration.stripeSessionId, "badge")) !== "sent"
+        ) {
+          failures.push(new Error("Registration badge delivery is already in progress."));
+        }
+      }
+    }
   }
 
   if (await store.claimRegistrationEmail(registration.stripeSessionId, "admin")) {
