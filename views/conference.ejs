@@ -34,6 +34,12 @@
         <div class="alert alert-error">Registration for this conference is currently closed.</div>
       <% } else if (error === 'missing_details') { %>
         <div class="alert alert-error">Please enter your name and email to register.</div>
+      <% } else if (error === 'invalid_dob') { %>
+        <div class="alert alert-error">You must be at least 18 years old on the registration date.</div>
+      <% } else if (error === 'invalid_passport_expiry') { %>
+        <div class="alert alert-error">Your passport must expire after the registration date.</div>
+      <% } else if (error === 'invalid_country') { %>
+        <div class="alert alert-error">Please select a country from the list.</div>
       <% } else if (error === 'payment_failed') { %>
         <div class="alert alert-error">We couldn't start checkout. Please try again.</div>
       <% } else if (error === 'cancelled') { %>
@@ -54,19 +60,24 @@
           <input type="text" id="name" name="name" required />
 
           <label for="dob">Date of birth</label>
-          <input type="date" id="dob" name="dob" required />
+          <input type="date" id="dob" name="dob" max="<%= dobMax %>" required />
 
           <label for="passportNumber">Passport number</label>
           <input type="text" id="passportNumber" name="passportNumber" required />
 
           <label for="passportExpiry">Passport expiry date</label>
-          <input type="date" id="passportExpiry" name="passportExpiry" required />
+          <input type="date" id="passportExpiry" name="passportExpiry" min="<%= passportExpiryMin %>" required />
 
           <label for="phoneNumber">Phone number</label>
           <input type="tel" id="phoneNumber" name="phoneNumber" required />
 
           <label for="country">Country</label>
-          <input type="text" id="country" name="country" required />
+          <select id="country" name="country" required>
+            <option value="">Select a country</option>
+            <% countries.forEach((country) => { %>
+              <option value="<%= country %>"><%= country %></option>
+            <% }); %>
+          </select>
 
           <label for="address">Address</label>
           <textarea id="address" name="address" required></textarea>

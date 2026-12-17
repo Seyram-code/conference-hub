@@ -1,6 +1,14 @@
 const express = require("express");
 const Stripe = require("stripe");
 const store = require("../data/store");
+const {
+  countries,
+  getDateAfter,
+  getDateYearsBefore,
+  isAfterDate,
+  isAtLeastAgeOn,
+  isSupportedCountry,
+} = require("../lib/registration-validation");
 
 const router = express.Router();
 
@@ -31,7 +39,14 @@ router.get("/", asyncRoute(async (req, res) => {
 router.get("/conferences/:id", asyncRoute(async (req, res) => {
   const conference = await store.getConferenceById(req.params.id);
   if (!conference) return res.status(404).render("404");
-  res.render("conference", { conference, error: req.query.error });
+  const registrationDate = new Date().toISOString().slice(0, 10);
+  res.render("conference", {
+    conference,
+    error: req.query.error,
+    countries,
+    dobMax: getDateYearsBefore(registrationDate, 18),
+    passportExpiryMin: getDateAfter(registrationDate),
+  });
 }));
 
 // Kick off a Stripe Checkout session for a conference registration
@@ -73,6 +88,17 @@ router.post("/conferences/:id/register", asyncRoute(async (req, res) => {
     !attendeeAddress
   ) {
     return res.redirect(`/conferences/${conference.id}?error=missing_details`);
+  }
+
+  const registrationDate = new Date().toISOString().slice(0, 10);
+  if (!isAtLeastAgeOn(attendeeDob, registrationDate)) {
+    return res.redirect(`/conferences/${conference.id}?error=invalid_dob`);
+  }
+  if (!isAfterDate(passportExpiry, registrationDate)) {
+    return res.redirect(`/conferences/${conference.id}?error=invalid_passport_expiry`);
+  }
+  if (!isSupportedCountry(attendeeCountry)) {
+    return res.redirect(`/conferences/${conference.id}?error=invalid_country`);
   }
 
   if (!ticketFee || ticketFee <= 0) {
