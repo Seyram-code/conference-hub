@@ -11,7 +11,10 @@ const Stripe = require("stripe");
 const nodemailer = require("nodemailer");
 const { getEmailPassword } = require("./lib/email-credentials");
 const { getStripeMode } = require("./lib/stripe-mode");
-const { createRegistrationBadgePdf } = require("./lib/registration-badge");
+const {
+  createRegistrationBadgePdf,
+  BADGE_EMAIL_VERSION,
+} = require("./lib/registration-badge");
 
 const store = require("./data/store");
 const publicRoutes = require("./routes/public");
@@ -196,7 +199,10 @@ async function sendPendingRegistrationEmails(registration) {
   if (await store.claimRegistrationEmail(registration.stripeSessionId, "attendee")) {
     try {
       await sendConfirmationEmail(registration, await getBadgePdf());
-      await store.markRegistrationConfirmationAndBadgeSent(registration.stripeSessionId);
+      await store.markRegistrationConfirmationAndBadgeSent(
+        registration.stripeSessionId,
+        BADGE_EMAIL_VERSION
+      );
     } catch (err) {
       await store.releaseRegistrationEmailClaim(registration.stripeSessionId, "attendee");
       failures.push(err);
@@ -211,19 +217,38 @@ async function sendPendingRegistrationEmails(registration) {
     } else {
       const badgeStatus = await store.getRegistrationEmailStatus(
         registration.stripeSessionId,
-        "badge"
+        "badge",
+        BADGE_EMAIL_VERSION
       );
       if (badgeStatus !== "sent") {
-        if (await store.claimRegistrationEmail(registration.stripeSessionId, "badge")) {
+        if (
+          await store.claimRegistrationEmail(
+            registration.stripeSessionId,
+            "badge",
+            BADGE_EMAIL_VERSION
+          )
+        ) {
           try {
             await sendRegistrationBadgeEmail(registration, await getBadgePdf());
-            await store.markRegistrationEmailSent(registration.stripeSessionId, "badge");
+            await store.markRegistrationEmailSent(
+              registration.stripeSessionId,
+              "badge",
+              BADGE_EMAIL_VERSION
+            );
           } catch (err) {
-            await store.releaseRegistrationEmailClaim(registration.stripeSessionId, "badge");
+            await store.releaseRegistrationEmailClaim(
+              registration.stripeSessionId,
+              "badge",
+              BADGE_EMAIL_VERSION
+            );
             failures.push(err);
           }
         } else if (
-          (await store.getRegistrationEmailStatus(registration.stripeSessionId, "badge")) !== "sent"
+          (await store.getRegistrationEmailStatus(
+            registration.stripeSessionId,
+            "badge",
+            BADGE_EMAIL_VERSION
+          )) !== "sent"
         ) {
           failures.push(new Error("Registration badge delivery is already in progress."));
         }
@@ -307,8 +332,9 @@ app.post(
       };
 
       try {
-        const inserted = await store.addRegistration(registration);
-        if (inserted) {
+        const savedRegistration = await store.addRegistration(registration);
+        registration.registrationId = savedRegistration.registrationId;
+        if (savedRegistration.inserted) {
           console.log(
             `Registration recorded: ${session.metadata.attendeeEmail} -> ${session.metadata.conferenceTitle}`
           );

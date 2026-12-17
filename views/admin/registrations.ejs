@@ -26,6 +26,7 @@
       <table class="admin-table">
         <thead>
           <tr>
+            <th>Registration #</th>
             <th>Conference</th>
             <th>Name</th>
             <th>Email</th>
@@ -39,6 +40,7 @@
         <tbody>
           <% registrations.forEach(function(reg) { %>
             <tr>
+              <td>#<%= String(reg.registrationId).padStart(4, '0') %></td>
               <td><strong><%= reg.conferenceTitle %></strong></td>
               <td><%= reg.attendeeName %></td>
               <td><%= reg.attendeeEmail %></td>
@@ -51,7 +53,7 @@
               </td>
             </tr>
             <tr id="details-<%= reg.stripeSessionId %>" class="hidden">
-              <td colspan="8" style="padding: 16px 12px; background: #f8f8f8; border-bottom: 1px solid var(--line);">
+              <td colspan="9" style="padding: 16px 12px; background: #f8f8f8; border-bottom: 1px solid var(--line);">
                 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
                   <div><strong>Date of birth</strong><div><%= reg.attendeeDob || '—' %></div></div>
                   <div><strong>Phone</strong><div><%= reg.phoneNumber || '—' %></div></div>

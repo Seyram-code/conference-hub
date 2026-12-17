@@ -53,7 +53,12 @@ function conferenceFromRow(row) {
 
 function registrationFromRow(row) {
   const { id, ...registration } = row;
-  return { ...registration, ticketFee: Number(row.ticketFee), amountPaid: Number(row.amountPaid) };
+  return {
+    ...registration,
+    registrationId: String(id),
+    ticketFee: Number(row.ticketFee),
+    amountPaid: Number(row.amountPaid),
+  };
 }
 
 async function insertConference(connection, conference) {
@@ -155,6 +160,7 @@ async function ensureRegistrationEmailColumns(connection) {
     attendeeEmailSentAt: "DATETIME NULL",
     adminEmailSentAt: "DATETIME NULL",
     badgeEmailSentAt: "DATETIME NULL",
+    badgeEmailVersion: "INT UNSIGNED NOT NULL DEFAULT 0",
     attendeeEmailSendingAt: "DATETIME NULL",
     adminEmailSendingAt: "DATETIME NULL",
     badgeEmailSendingAt: "DATETIME NULL",
@@ -254,6 +260,7 @@ async function initialize() {
         attendeeEmailSentAt DATETIME NULL,
         adminEmailSentAt DATETIME NULL,
         badgeEmailSentAt DATETIME NULL,
+        badgeEmailVersion INT UNSIGNED NOT NULL DEFAULT 0,
         attendeeEmailSendingAt DATETIME NULL,
         adminEmailSendingAt DATETIME NULL,
         badgeEmailSendingAt DATETIME NULL,
@@ -331,13 +338,20 @@ async function deleteConference(id) {
 }
 
 async function addRegistration(registration) {
+  let inserted;
   try {
     await insertRegistration(getPool(), registration);
-    return true;
+    inserted = true;
   } catch (err) {
-    if (err.code === "ER_DUP_ENTRY" && registration.stripeSessionId) return false;
-    throw err;
+    if (err.code !== "ER_DUP_ENTRY" || !registration.stripeSessionId) throw err;
+    inserted = false;
   }
+  const [rows] = await getPool().execute(
+    "SELECT id FROM registrations WHERE stripeSessionId = ? LIMIT 1",
+    [registration.stripeSessionId]
+  );
+  if (!rows.length) throw new Error("Could not find registration after saving it.");
+  return { inserted, registrationId: String(rows[0].id) };
 }
 
 function registrationEmailColumns(recipient) {
@@ -348,74 +362,113 @@ function registrationEmailColumns(recipient) {
     return { sentAt: "adminEmailSentAt", sendingAt: "adminEmailSendingAt" };
   }
   if (recipient === "badge") {
-    return { sentAt: "badgeEmailSentAt", sendingAt: "badgeEmailSendingAt" };
+    return {
+      sentAt: "badgeEmailSentAt",
+      sendingAt: "badgeEmailSendingAt",
+      version: "badgeEmailVersion",
+    };
   }
   throw new Error("Unknown registration email recipient.");
 }
 
-async function claimRegistrationEmail(stripeSessionId, recipient) {
+async function claimRegistrationEmail(stripeSessionId, recipient, version) {
   const columns = registrationEmailColumns(recipient);
+  if (columns.version && (!Number.isInteger(version) || version < 1)) {
+    throw new Error("A valid badge email version is required.");
+  }
+  const unsentCondition = columns.version
+    ? `(${columns.sentAt} IS NULL OR ${columns.version} < ?)`
+    : `${columns.sentAt} IS NULL`;
+  const values = columns.version ? [stripeSessionId, version] : [stripeSessionId];
   const [result] = await getPool().execute(
     `UPDATE registrations
      SET ${columns.sendingAt} = CURRENT_TIMESTAMP
      WHERE stripeSessionId = ?
-       AND ${columns.sentAt} IS NULL
+       AND ${unsentCondition}
        AND (
          ${columns.sendingAt} IS NULL
          OR ${columns.sendingAt} < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 15 MINUTE)
        )`,
-    [stripeSessionId]
+    values
   );
   return result.affectedRows === 1;
 }
 
-async function getRegistrationEmailStatus(stripeSessionId, recipient) {
+async function getRegistrationEmailStatus(stripeSessionId, recipient, version) {
   const columns = registrationEmailColumns(recipient);
+  if (columns.version && (!Number.isInteger(version) || version < 1)) {
+    throw new Error("A valid badge email version is required.");
+  }
+  const selectedColumns = [columns.sentAt, columns.sendingAt];
+  if (columns.version) selectedColumns.push(columns.version);
   const [rows] = await getPool().execute(
-    `SELECT ${columns.sentAt}, ${columns.sendingAt}
+    `SELECT ${selectedColumns.join(", ")}
      FROM registrations WHERE stripeSessionId = ? LIMIT 1`,
     [stripeSessionId]
   );
   if (!rows.length) throw new Error("Registration not found for email delivery.");
-  if (rows[0][columns.sentAt]) return "sent";
+  if (
+    rows[0][columns.sentAt] &&
+    (!columns.version || rows[0][columns.version] >= version)
+  ) {
+    return "sent";
+  }
   return rows[0][columns.sendingAt] ? "sending" : "pending";
 }
 
-async function markRegistrationEmailSent(stripeSessionId, recipient) {
+async function markRegistrationEmailSent(stripeSessionId, recipient, version) {
   const columns = registrationEmailColumns(recipient);
+  if (columns.version && (!Number.isInteger(version) || version < 1)) {
+    throw new Error("A valid badge email version is required.");
+  }
+  const versionUpdate = columns.version ? `, ${columns.version} = ?` : "";
+  const values = columns.version
+    ? [version, stripeSessionId]
+    : [stripeSessionId];
   const [result] = await getPool().execute(
     `UPDATE registrations
-     SET ${columns.sentAt} = CURRENT_TIMESTAMP, ${columns.sendingAt} = NULL
+     SET ${columns.sentAt} = CURRENT_TIMESTAMP${versionUpdate}, ${columns.sendingAt} = NULL
      WHERE stripeSessionId = ?`,
-    [stripeSessionId]
+    values
   );
   if (result.affectedRows !== 1) {
     throw new Error("Could not record registration email delivery.");
   }
 }
 
-async function markRegistrationConfirmationAndBadgeSent(stripeSessionId) {
+async function markRegistrationConfirmationAndBadgeSent(stripeSessionId, badgeVersion) {
+  if (!Number.isInteger(badgeVersion) || badgeVersion < 1) {
+    throw new Error("A valid badge email version is required.");
+  }
   const [result] = await getPool().execute(
     `UPDATE registrations
      SET attendeeEmailSentAt = CURRENT_TIMESTAMP,
          badgeEmailSentAt = CURRENT_TIMESTAMP,
+         badgeEmailVersion = ?,
          attendeeEmailSendingAt = NULL,
          badgeEmailSendingAt = NULL
      WHERE stripeSessionId = ?`,
-    [stripeSessionId]
+    [badgeVersion, stripeSessionId]
   );
   if (result.affectedRows !== 1) {
     throw new Error("Could not record registration confirmation and badge delivery.");
   }
 }
 
-async function releaseRegistrationEmailClaim(stripeSessionId, recipient) {
+async function releaseRegistrationEmailClaim(stripeSessionId, recipient, version) {
   const columns = registrationEmailColumns(recipient);
+  if (columns.version && (!Number.isInteger(version) || version < 1)) {
+    throw new Error("A valid badge email version is required.");
+  }
+  const unsentCondition = columns.version
+    ? `(${columns.sentAt} IS NULL OR ${columns.version} < ?)`
+    : `${columns.sentAt} IS NULL`;
+  const values = columns.version ? [stripeSessionId, version] : [stripeSessionId];
   await getPool().execute(
     `UPDATE registrations
      SET ${columns.sendingAt} = NULL
-     WHERE stripeSessionId = ? AND ${columns.sentAt} IS NULL`,
-    [stripeSessionId]
+     WHERE stripeSessionId = ? AND ${unsentCondition}`,
+    values
   );
 }
 

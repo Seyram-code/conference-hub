@@ -4,6 +4,7 @@ const { createRegistrationBadgePdf } = require("../lib/registration-badge");
 
 test("creates a printable PDF registration badge", async () => {
   const pdf = await createRegistrationBadgePdf({
+    registrationId: "7",
     attendeeName: "Test Attendee",
     attendeeEmail: "attendee@example.com",
     conferenceTitle: "World Forum",
