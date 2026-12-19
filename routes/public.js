@@ -36,6 +36,10 @@ router.get("/", asyncRoute(async (req, res) => {
   res.render("index", { conferences, heroSlides });
 }));
 
+router.get("/faq", (req, res) => {
+  res.render("faq");
+});
+
 router.get("/registration/verify/:token", asyncRoute(async (req, res) => {
   const registration = await store.getRegistrationByVerificationToken(req.params.token);
   if (!registration) return res.status(404).render("404");
