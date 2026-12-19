@@ -102,6 +102,9 @@ router.post("/conferences/:id/register", asyncRoute(async (req, res) => {
     ticketType === "speaker"
       ? conference.speakerFee || conference.fee
       : conference.listenerFee || conference.fee;
+  const registrationTopic = Array.isArray(conference.topics)
+    ? conference.topics[0]
+    : String(conference.topics || "").split(",")[0];
 
   if (
     !attendeeName ||
@@ -156,6 +159,7 @@ router.post("/conferences/:id/register", asyncRoute(async (req, res) => {
         metadata: {
           conferenceId: conference.id,
           conferenceTitle: conference.title,
+          registrationTopic,
           ticketType,
           ticketFee: ticketFee.toString(),
           attendeeName,

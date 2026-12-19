@@ -307,9 +307,20 @@ app.post(
 
     if (event.type === "checkout.session.completed") {
       const session = event.data.object;
+      let registrationTopic = session.metadata.registrationTopic || "";
+      if (!registrationTopic) {
+        try {
+          const conference = await store.getConferenceById(session.metadata.conferenceId);
+          registrationTopic = conference?.topics?.[0] || "";
+        } catch (err) {
+          console.error("Could not load registration topic:", err.message);
+          return res.status(500).json({ error: "Could not load conference topic" });
+        }
+      }
       const registration = {
         conferenceId: session.metadata.conferenceId,
         conferenceTitle: session.metadata.conferenceTitle,
+        registrationTopic,
         attendeeName: session.metadata.attendeeName,
         attendeeEmail: session.metadata.attendeeEmail,
         attendeeDob: session.metadata.attendeeDob || "",

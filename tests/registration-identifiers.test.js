@@ -33,7 +33,8 @@ const pool = {
     }
     if (query.startsWith("UPDATE") && legacyRegistration) {
       legacyRegistration.registrationNumber ||= values[0];
-      legacyRegistration.verificationToken ||= values[1];
+      legacyRegistration.registrationTopic ||= values[1];
+      legacyRegistration.verificationToken ||= values[2];
       return [{ affectedRows: 1 }, []];
     }
     return [{ affectedRows: 1 }, []];
@@ -51,7 +52,8 @@ test("creates a conference-coded registration number and verification token", as
 
   const saved = await store.addRegistration({
     conferenceId: "icsms-2027",
-    conferenceTitle: "International Conference on Social Media and Society (ICSMS)",
+    conferenceTitle: "International Conference on Social Media and Society",
+    registrationTopic: "ICSMS",
     attendeeName: "Sample Attendee",
     attendeeEmail: "sample@example.com",
     ticketType: "listener",
@@ -65,21 +67,23 @@ test("creates a conference-coded registration number and verification token", as
   assert.equal(saved.registrationId, String(insertId));
   assert.match(saved.registrationNumber, /^WVF-ICSMS-\d{4}$/);
   assert.match(saved.verificationToken, /^[A-Za-z0-9_-]{43}$/);
-  assert.match(calls[0].sql, /registrationNumber, verificationToken/);
+  assert.match(calls[0].sql, /registrationNumber, registrationTopic, verificationToken/);
+  assert.equal(calls[0].values[16], "ICSMS");
 });
 
-test("derives a conference code from title initials when no acronym is present", async () => {
+test("uses the first entered topic rather than deriving a code from the conference title", async () => {
   forceDuplicateInsert = false;
 
   const saved = await store.addRegistration({
-    conferenceTitle: "World Vision Forum",
+    conferenceTitle: "World Vision Forum (WVFI)",
+    registrationTopic: "ICSMS, Climate Change",
     attendeeName: "Sample Attendee",
     attendeeEmail: "sample@example.com",
     ticketType: "listener",
     stripeSessionId: "cs_live_initials",
   });
 
-  assert.match(saved.registrationNumber, /^WVF-WVF-\d{4}$/);
+  assert.match(saved.registrationNumber, /^WVF-ICSMS-\d{4}$/);
 });
 
 test("assigns identifiers to an older registration when its event is replayed", async () => {
@@ -87,13 +91,15 @@ test("assigns identifiers to an older registration when its event is replayed", 
   forceDuplicateInsert = true;
   legacyRegistration = {
     id: 7,
-    conferenceTitle: "International Conference on Social Media and Society (ICSMS)",
+    conferenceTitle: "International Conference on Social Media and Society",
     registrationNumber: null,
+    registrationTopic: null,
     verificationToken: null,
   };
 
   const saved = await store.addRegistration({
     conferenceTitle: legacyRegistration.conferenceTitle,
+    registrationTopic: "ICSMS",
     stripeSessionId: "cs_live_existing",
   });
 

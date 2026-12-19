@@ -23,6 +23,7 @@
 
         <label for="topics">Topics (comma-separated)</label>
         <input type="text" id="topics" name="topics" placeholder="AI, Product, Policy" value="<%= conference ? conference.topics.join(', ') : '' %>" required />
+        <p style="margin-top: 0.25rem; color: var(--slate); font-size: 0.9rem;">The first topic is used in attendee registration numbers.</p>
 
         <div class="field-row">
           <div>
