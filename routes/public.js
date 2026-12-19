@@ -47,6 +47,17 @@ router.get("/registration/verify/:token", asyncRoute(async (req, res) => {
   res.render("registration-verified", { registration });
 }));
 
+router.get("/uploads/:filename", asyncRoute(async (req, res, next) => {
+  const image = await store.getUploadedImage(req.params.filename);
+  if (!image) return next();
+  res.set({
+    "Content-Type": image.contentType,
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.send(image.imageData);
+}));
+
 router.get("/conferences/:id", asyncRoute(async (req, res) => {
   const conference = await store.getConferenceById(req.params.id);
   if (!conference) return res.status(404).render("404");

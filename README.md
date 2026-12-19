@@ -12,8 +12,9 @@ an admin portal, and Stripe-powered registration payments.
 - **Stripe Checkout** — registration fees are collected via Stripe's hosted
   Checkout page (redirect flow), so card details never touch your server.
 - **Data storage** — MySQL stores conferences, registrations, and homepage
-  hero slides. Existing JSON data is imported the first time the database
-  tables are empty.
+  hero slides, as well as admin-uploaded images. Existing JSON data is
+  imported the first time the database tables are empty; uploaded images
+  remain available across application deployments.
 - **Homepage slideshow** — a full-screen, responsive photo slideshow with
   admin-managed images, captions, and focal points.
 

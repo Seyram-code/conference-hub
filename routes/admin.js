@@ -1,15 +1,8 @@
 const express = require("express");
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
 const multer = require("multer");
 const store = require("../data/store");
 const { requireAdmin } = require("../middleware/auth");
 
-const uploadDir = path.join(__dirname, "../public/uploads");
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
 const imageExtensions = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
@@ -17,12 +10,7 @@ const imageExtensions = {
   "image/gif": ".gif",
 };
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: uploadDir,
-    filename: (req, file, callback) => {
-      callback(null, `${crypto.randomBytes(16).toString("hex")}${imageExtensions[file.mimetype] || ""}`);
-    },
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, callback) => {
     if (!imageExtensions[file.mimetype]) {
@@ -36,6 +24,12 @@ const router = express.Router();
 
 function asyncRoute(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+}
+
+async function saveUploadedImage(file) {
+  if (!file) return null;
+  const filename = await store.saveUploadedImage(file.mimetype, file.buffer);
+  return `/uploads/${filename}`;
 }
 
 function slugify(title) {
@@ -146,7 +140,7 @@ router.post("/hero-slides/:id", requireAdmin, upload.single("heroImage"), asyncR
   const currentSlide = slides.find((slide) => slide.id === id);
   if (!currentSlide) return res.status(404).render("404");
 
-  const imageUrl = req.file ? `/uploads/${req.file.filename}` : currentSlide.imageUrl;
+  const imageUrl = (await saveUploadedImage(req.file)) || currentSlide.imageUrl;
   const altText = (req.body.altText || "").trim() || currentSlide.altText;
   const locationCaption = (req.body.locationCaption || "").trim() || currentSlide.locationCaption;
   const desktopFocalPoint = parseFocalPoint(
@@ -181,7 +175,7 @@ router.get("/conferences/new", requireAdmin, (req, res) => {
 
 router.post("/conferences", requireAdmin, upload.single("conferenceImage"), asyncRoute(async (req, res) => {
   const body = req.body;
-  const imageUrl = req.file ? `/uploads/${req.file.filename}` : body.imageUrl || "";
+  const imageUrl = (await saveUploadedImage(req.file)) || body.imageUrl || "";
   const listenerFee = parseNumberInput(body.listenerFee, 1);
   const speakerFee = parseNumberInput(body.speakerFee, 1);
   const fee = parseNumberInput(body.fee, listenerFee || speakerFee || 1);
@@ -224,7 +218,7 @@ router.post("/conferences/:id", requireAdmin, upload.single("conferenceImage"), 
   if (!existing) return res.status(404).render("404");
 
   const body = req.body;
-  const imageUrl = req.file ? `/uploads/${req.file.filename}` : body.imageUrl || existing.imageUrl || "";
+  const imageUrl = (await saveUploadedImage(req.file)) || body.imageUrl || existing.imageUrl || "";
   const listenerFee = parseNumberInput(body.listenerFee, existing.listenerFee || 1);
   const speakerFee = parseNumberInput(body.speakerFee, existing.speakerFee || 1);
   const fee = parseNumberInput(body.fee, existing.fee || listenerFee || speakerFee || 1);

@@ -7,6 +7,12 @@ const DEFAULT_HERO_SLIDES = require("./hero-slides");
 const CONFERENCES_FILE = path.join(__dirname, "conferences.json");
 const REGISTRATIONS_FILE = path.join(__dirname, "registrations.json");
 const CONFERENCE_CODE_STOP_WORDS = new Set(["a", "an", "and", "for", "in", "of", "on", "the", "to"]);
+const UPLOADED_IMAGE_EXTENSIONS = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+};
 
 function getConferenceCode(title) {
   const text = String(title || "");
@@ -220,6 +226,39 @@ async function ensureRegistrationColumns(connection) {
   }
 }
 
+async function saveUploadedImage(contentType, imageData) {
+  const extension = UPLOADED_IMAGE_EXTENSIONS[contentType];
+  if (!extension || !Buffer.isBuffer(imageData) || imageData.length === 0) {
+    throw new Error("A supported image type and non-empty image data are required.");
+  }
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const filename = `${crypto.randomBytes(16).toString("hex")}${extension}`;
+    try {
+      await getPool().execute(
+        `INSERT INTO uploaded_images (filename, contentType, imageData)
+         VALUES (?, ?, ?)`,
+        [filename, contentType, imageData]
+      );
+      return filename;
+    } catch (err) {
+      if (err.code !== "ER_DUP_ENTRY") throw err;
+    }
+  }
+  throw new Error("Could not allocate a unique uploaded image filename.");
+}
+
+async function getUploadedImage(filename) {
+  if (typeof filename !== "string" || !/^[a-f0-9]{32}\.(?:jpg|png|webp|gif)$/.test(filename)) {
+    return null;
+  }
+  const [rows] = await getPool().execute(
+    "SELECT contentType, imageData FROM uploaded_images WHERE filename = ? LIMIT 1",
+    [filename]
+  );
+  return rows[0] || null;
+}
+
 async function syncDefaultHeroSlides(connection) {
   for (const [sortOrder, slide] of DEFAULT_HERO_SLIDES.entries()) {
     const [rows] = await connection.execute(
@@ -330,6 +369,14 @@ async function initialize() {
         desktopPosition VARCHAR(32) NOT NULL DEFAULT '',
         mobilePosition VARCHAR(32) NOT NULL DEFAULT '',
         customized BOOLEAN NOT NULL DEFAULT FALSE
+      )
+    `);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS uploaded_images (
+        filename VARCHAR(40) NOT NULL PRIMARY KEY,
+        contentType VARCHAR(32) NOT NULL,
+        imageData MEDIUMBLOB NOT NULL,
+        createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
     await ensureHeroSlideColumns(connection);
@@ -640,6 +687,8 @@ module.exports = {
   getConferenceById,
   saveConference,
   deleteConference,
+  saveUploadedImage,
+  getUploadedImage,
   addRegistration,
   getRegistrationByVerificationToken,
   claimRegistrationEmail,
